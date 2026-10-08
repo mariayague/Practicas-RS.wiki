@@ -1,84 +1,83 @@
 # Práctica 1: Localized Vacuum Cleaner
 
-El objetivo de esta práctica es implementar la lógica de navegación y cobertura sistemática para una aspiradora autónoma aprovechando que el robot conoce en todo momento su localización en el entorno simulado y dispone del mapa de la vivienda (`mapgrannyannie.png`). 
-Además, se busca maximizar el porcentaje de área barrida mediante descomposición en celdas, planificación en rejilla y control reactivo de trayectoria.
+El objetivo de esta práctica es implementar la lógica de navegación y cobertura sistemática para una aspiradora autónoma en un entorno doméstico simulado en Gazebo (`mapgrannyannie.png`). A diferencia de los métodos puramente reactivos (espirales o rebotes aleatorios), se aprovecha el conocimiento continuo de la localización del robot y el plano del entorno para maximizar la superficie barrida mediante calibración afín, discretización métrica y planificación de cobertura en rejilla (BSA).
 
----
 
-## Librerías y APIs Utilizadas
 
-* **Frequency:** Controla la frecuencia de ejecución del bucle (`Frequency.tick()`) para asegurar un ciclo regular de lectura y actuación.
-* **HAL (Hardware Abstraction Layer):** Proporciona la interfaz de comunicación con los sensores y actuadores del robot:
-  * `HAL.getPose3d()`: Obtiene la posición en el mundo ($x$, $y$) y la orientación ($\text{yaw}$).
-  * `HAL.setV(v)` / `HAL.setW(w)`: Envía los comandos de velocidad lineal y angular.
-* **WebGUI:** Permite cargar la imagen del entorno (`WebGUI.getMap()`) y renderizar la matriz visual de seguimiento y depuración en tiempo real (`WebGUI.showNumpy()`).
-* **NumPy:** Utilizada para binarizar el mapa, gestionar la matriz de estados de la rejilla y operar sobre las imágenes.
-* **Collections (deque):** Empleada para implementar una cola eficiente en el algoritmo BFS (*Breadth-First Search*).
+## Calibración Afín y Espacio de Coordenadas (Gazebo $\leftrightarrow$ Píxeles)
+
+En lugar de estimar escalas y desfases visuales de manera empírica, la correspondencia entre las coordenadas continuas de Gazebo (x, y) y los píxeles de la imagen se formula como una transformación afín bidimensional ajustada por **Mínimos Cuadrados Ordinarios (OLS)**:
+
+$$\begin{pmatrix} \text{columna} \\ \text{fila} \end{pmatrix} = \begin{pmatrix} a & b & c \\ d & e & f \end{pmatrix} \begin{pmatrix} x \\ y \\ 1 \end{pmatrix}$$
+
+**Pasos para calibrar**
+1. Se registran puntos de calibración (`CALIBRATION_POINTS`) donde se relaciona la métrica del robot con su posición en la imagen.
+2. Se resuelve el sistema lineal usando `np.linalg.lstsq(design_matrix, measured_targets)`.
+3. Se aplica un ajuste residual para compensar el descentrado de la cámara/origen.
+
+
+## Discretización Métrica del Entorno
+
+La división del espacio no se realiza de forma arbitraria en píxeles de imagen, sino en **unidades métricas del mundo real**:
+- **Resolución de Celda (`CELL_SIDE`):** $0.30\text{ m} \times 0.30\text{ m}$, dimensión proporcional a la huella circular de la aspiradora.
+- **Origen de la Rejilla:** Esquina inferior izquierda en Gazebo fijada en $X_{\min} = -4.43\text{ m}$ e $Y_{\min} = -3.55\text{ m}$, abarcando una matriz de $33 \times 32$ celdas (`GRID_ROWS` $\times$ `GRID_COLS`).
+- **Detección de Obstáculos con Margen de Seguridad:** Cada celda métrica proyecta sus cuatro vértices en la imagen mediante `cell_pixel(r, c)`. Para evitar que el robot roce las paredes al girar, se expande una franja de seguridad (`SAFETY_MARGIN = 8\text{ px}`). Si la región contiene al menos 20 píxeles negros (`OBSTACLE_THRESHOLD = 20`) o pertenece a exclusiones manuales (`BLOCK_CELL`), se clasifica como `STATE_REAL_OBSTACLE`.
 
 ---
 
 ## Arquitectura y Lógica de la Solución
 
-A diferencia de una aproximación reactiva ciega (como espirales simples o rebotes con bumper), la solución se divide en dos fases estructuradas:
+El algoritmo se articula en dos etapas claramente diferenciadas:
 
-### 1. Planificación Global en Rejilla (BSA / Descomposición Celular)
-1. **Discretización del entorno:** Se toma el mapa binarizado de la casa y se discretiza en una rejilla con celdas de $35 \times 35$ píxeles (equivalente al diámetro real del robot). Si cualquier pixel dentro de la celda contiene un obstáculo, toda la celda se marca como obstáculo real.
-2. **Generación de ruta por prioridades:** Se define un orden de movimiento preferente (Norte, Este, Sur, Oeste). El algoritmo avanza celda a celda marcando las zonas visitadas como obstáculos virtuales para no regresar sobre ellas innecesariamente.
-3. **Detección de puntos críticos y retorno (BFS):** Cuando el robot se queda encerrado entre paredes y celdas ya visitadas, registra la posición actual como **Punto Crítico**. A continuación, busca la celda libre no visitada más cercana (**Punto de Retorno**) y calcula el camino más corto hacia ella usando BFS antes de continuar la cobertura.
+### 1. Planificación Global Sistemática (BSA + BFS)
+La trayectoria completa se planifica celda a celda antes de mover la base física, renderizando paso a paso la animación en la WebGUI:
 
-### 2. Ejecución Física y Control Cinemático
-1. Una vez planificada la secuencia completa de *waypoints*, el robot en Gazebo ejecuta la trayectoria celda a celda.
-2. Se implementa un controlador angular:
-   * Si la diferencia angular entre la orientación actual y el objetivo supera los 20°, el robot detiene su avance lineal ($v = 0.0\text{ m/s}$) y rota sobre su eje para encarar la celda destino.
-   * Una vez orientado, avanza a velocidad lineal ($v = 0.22\text{ m/s}$) corrigiendo la orientación de forma proporcional.
-3. Conforme el robot alcanza físicamente el radio de aceptación de cada celda ($0.6\text{ m}$), esta se marca visualmente como limpiada en tiempo real.
+1. **Prioridad Cardinal Fija (Norte $\rightarrow$ Este $\rightarrow$ Sur $\rightarrow$ Oeste):**
+   - **Norte (`DIR_NORTH = (0, -1)`):** Decrece en $Y$ de Gazebo (sube en la imagen verticalmente).
+   - **Este (`DIR_EAST = (-1, 0)`):** Decrece en $X$ de Gazebo (avanza hacia la derecha en la imagen).
+   - **Sur (`DIR_SOUTH = (0, 1)`):** Aumenta en $Y$ de Gazebo (desciende en la imagen).
+   - **Oeste (`DIR_WEST = (1, 0)`):** Aumenta en $X$ de Gazebo (avanza hacia la izquierda en la imagen).
+2. **Inercia de Línea Recta:** El robot mantiene su dirección activa (`dir_actual`) mientras la casilla frontal inmediata sea transitable y no haya sido visitada (`STATE_FREE_WHITE`).
+3. **Giro por Contacto:** Al toparse frontalmente con un muro real o una celda ya recorrida (obstáculo virtual), evalúa las 4 direcciones respetando el orden estricto de prioridades (Norte primero, luego Este, Sur y Oeste).
+4. **Puntos Críticos y Reconexión BFS:** Cuando todas las celdas adyacentes están ocupadas, la celda se cataloga como **Punto Crítico**. Se seleccionan las celdas libres adyacentes a zonas ya limpiadas (`candidate_point`), se elige la más cercana por distancia euclídea y se calcula una ruta de escape garantizada mediante **BFS** (`bfs_path`). Al llegar al destino, se restablece la prioridad de avance hacia el Norte.
 
----
+### 2. Navegación, Control Cinemático y Seguridad Reactiva
+Una vez completado el plan (`complete_path`), el robot recorre la secuencia de *waypoints* en Gazebo:
 
-## Transformación de Coordenadas (Gazebo 3D $\leftrightarrow$ Rejilla 2D)
-
-Para mapear de manera bidireccional las coordenadas métricas del simulador con los índices de fila y columna de la rejilla, se aplica una transformación afín ajustada a la escala y el centro del mapa:
-
-### Mundo a Rejilla (`world_to_grid`)
-$$\text{px} = C_X - (x + 0.6) \cdot S$$
-$$\text{py} = C_Y + (y - 1.0) \cdot S$$
-
-$$\text{col} = \lfloor \text{px} / \text{tam\_celda} \rfloor, \qquad \text{row} = \lfloor \text{py} / \text{tam\_celda} \rfloor$$
-
-### Rejilla a Mundo (`grid_to_world`)
-$$x = \frac{C_X - \text{px}}{S} - 0.6$$
-$$y = \frac{\text{py} - C_Y}{S} + 1.0$$
-
-Donde:
-* $S = 25.0\text{ px/m}$ (factor de escala).
-* $C_X = \frac{\text{ancho}}{2} + 105.0$
-* $C_Y = \frac{\text{alto}}{2} + 50.0$
+1. **Alineación Previa In-Situ:** Antes de comenzar la marcha hacia adelante, el robot gira sobre su propio centro hasta alinear su orientación con el primer objetivo hacia el Norte con un margen inferior a 6° ($\vert{}\text{error}\vert{} < 0.10\text{ rad}$).
+2. **Control P Angular con Umbral de Fricción:**
+   - Se normaliza el error angular $\Delta\theta \in [-\pi, \pi]$ mediante `normalize_angle()`.
+   - Si $\vert{}\Delta\theta\vert{} > 18^\circ$, se anula la velocidad lineal ($v = 0.0\text{ m/s}$) y se aplica giro puro asegurando una velocidad angular mínima (`GIRO_MINIMO = 0.35\text{ rad/s}`) para vencer la fricción estática del simulador.
+   - Si está orientado, avanza modulando su velocidad lineal hasta $0.35\text{ m/s}$ con radio de aceptación de celda `RADIO_WAYPOINT = 0.22 m`.
+3. **Corte Reactivo con Telémetro Láser:** Si la odometría acumula deriva y el haz central (`values[90]`) detecta una pared a menos de $0.22\text{ m}$, el robot frena en seco y valida el *waypoint* de inmediato, evitando colisiones mecánicas y reanudando el siguiente tramo.
 
 ---
 
-## Codificación de Estados y Colores (WebGUI)
+## Codificación de Estados y Colores en WebGUI
 
-Para la depuración visual en la interfaz web se implementó una codificación por colores en la rejilla:
-
-| Elemento | Color | Descripción |
-| :--- | :--- | :--- |
-| **Obstáculo Real** | Negro (`0, 0, 0`) | Muros y mobiliario detectados en el mapa original. |
-| **Zona Libre** | Blanco (`255, 255, 255`) | Celdas transitables pendientes de limpieza. |
-| **Obstáculo Virtual** | Amarillo (`255, 255, 0`) | Celdas marcadas durante la fase de planificación teórica. |
-| **Punto Crítico** | Rosa (`255, 105, 180`) | Celdas donde el robot no encuentra camino libre directo adyacente. |
-| **Retorno Seleccionado** | Azul Oscuro (`0, 0, 160`) | Punto de retorno elegido para reconectar con BFS. |
-| **Limpieza Real** | Verde (`50, 205, 50`) | Celdas alcanzadas y limpiadas físicamente por el robot en Gazebo. |
-| **Cabezal / Robot** | Rojo (`255, 0, 0`) | Posición instantánea del robot en la rejilla. |
+| Elemento | Color | Valores RGB | Significado en la Ejecución |
+| :--- | :--- | :--- | :--- |
+| **Obstáculo Real** | Negro | `[0, 0, 0]` | Paredes y muebles detectados en el plano. |
+| **Zona Libre** | Blanco | `[255, 255, 255]` | Celdas pendientes de cobertura. |
+| **Obstáculo Virtual** | Cian | `[255, 255, 0]` | Celdas ya planificadas en la fase de barrido. |
+| **Punto Crítico** | Rosa | `[255, 105, 180]` | Celdas donde el robot se queda sin salidas contiguas. |
+| **Retorno Activo** | Granate | `[0, 0, 160]` | Celda objetivo seleccionada para reconectar con BFS. |
+| **Limpieza Física** | Verde | `[50, 205, 50]` | Celdas visitadas con éxito durante el movimiento en Gazebo. |
+| **Robot / Cabezal** | Azul | `[255, 0, 0]` | Posición instantánea del robot en la rejilla. |
+| **Rejilla** | Gris | `[60, 60, 60]` | Líneas de división de las celdas de $0.30\text{ m}$. |
 
 ---
 
 ## Vídeo de la Implementación
 
 
+https://github.com/user-attachments/assets/4d85fe30-08ea-443a-b5d1-e43fef1d4d18
+
+
 
 ---
 
-## Imágenes de la Implementación
+## Resultado final
 
 
 
@@ -86,11 +85,11 @@ Para la depuración visual en la interfaz web se implementó una codificación p
 
 ## Conclusiones
 
-* **Cobertura sistemática vs. reactiva:** El uso de una rejilla de ocupación junto con la localización del robot permite alcanzar porcentajes de cobertura cercanos al 100%, eliminando la aleatoriedad e ineficiencia de métodos ciegos como espirales o rebotes.
-* **Resolución determinista de trampas:** La combinación de puntos críticos y búsqueda BFS garantiza que el robot nunca quede bloqueado en habitaciones cerradas o callejones sin salida.
-* **Importancia de la calibración de marcos:** La correcta sincronización matemática entre el marco continuo de Gazebo y la matriz discreta del mapa es crucial para que el control de velocidad persiga con exactitud los puntos planificados sin acumular deriva.
+- **Robustez de la Calibración por Mínimos Cuadrados:** Reemplazar factores de escala fijos por una transformación matricial ajustada elimina los errores de desalineación entre el marco de simulación y el plano en píxeles.
+- **Efectividad del Barrido Determinista (BSA):** La política de persistencia recta complementada con prioridad fija (Norte $\rightarrow$ Este $\rightarrow$ Sur $\rightarrow$ Oeste) maximiza pasadas paralelas uniformes y reduce las maniobras de giro redundantes.
+- **Seguridad Híbrida (Global + Reactiva):** La combinación de una rejilla métrica inflada por márgenes de seguridad junto con la supervisión en tiempo real del telémetro láser previene bloqueos por deriva odometría o rozamiento en esquinas.
 
 ---
 
-* **Autora:** María Yagüe Llamas  
-* **Asignatura:** Robótica de Servicio
+- **Autora:** María Yagüe Llamas  
+- **Asignatura:** Robótica de Servicio
