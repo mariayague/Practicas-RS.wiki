@@ -17,13 +17,10 @@ $$\begin{pmatrix} \text{columna} \\ \text{fila} \end{pmatrix} = \begin{pmatrix} 
 
 
 ## Discretización Métrica del Entorno
+Cada celda tiene un tamaño de 35 x 35 ya que es la dimensión de la aspiradora. El origen de la rejilla está en la esquina inferior izqueirda (x = -4.43, y = -3.55) generando una matriz de 33 filas y 32 columnas.
+Para evitar que el robot choque con alguna de las paredes se añade una franja de seguridad (`SAFETY_MARGIN = 8`). 
+Si la región contiene al menos 20 píxeles negros (`OBSTACLE_THRESHOLD = 20`), se clasifica como obstáculo real (`STATE_REAL_OBSTACLE`), en algunos casos se han añadido celdas concretas como obstáculos para evitar que chocase en zonas concretas, estas celdas se almacenan en `BLOCK_CELL`.
 
-La división del espacio no se realiza de forma arbitraria en píxeles de imagen, sino en **unidades métricas del mundo real**:
-- **Resolución de Celda (`CELL_SIDE`):** $0.30\text{ m} \times 0.30\text{ m}$, dimensión proporcional a la huella circular de la aspiradora.
-- **Origen de la Rejilla:** Esquina inferior izquierda en Gazebo fijada en $X_{\min} = -4.43\text{ m}$ e $Y_{\min} = -3.55\text{ m}$, abarcando una matriz de $33 \times 32$ celdas (`GRID_ROWS` $\times$ `GRID_COLS`).
-- **Detección de Obstáculos con Margen de Seguridad:** Cada celda métrica proyecta sus cuatro vértices en la imagen mediante `cell_pixel(r, c)`. Para evitar que el robot roce las paredes al girar, se expande una franja de seguridad (`SAFETY_MARGIN = 8\text{ px}`). Si la región contiene al menos 20 píxeles negros (`OBSTACLE_THRESHOLD = 20`) o pertenece a exclusiones manuales (`BLOCK_CELL`), se clasifica como `STATE_REAL_OBSTACLE`.
-
----
 
 ## Arquitectura y Lógica de la Solución
 
@@ -51,20 +48,20 @@ Una vez completado el plan (`complete_path`), el robot recorre la secuencia de *
    - Si está orientado, avanza modulando su velocidad lineal hasta $0.35\text{ m/s}$ con radio de aceptación de celda `RADIO_WAYPOINT = 0.22 m`.
 3. **Corte Reactivo con Telémetro Láser:** Si la odometría acumula deriva y el haz central (`values[90]`) detecta una pared a menos de $0.22\text{ m}$, el robot frena en seco y valida el *waypoint* de inmediato, evitando colisiones mecánicas y reanudando el siguiente tramo.
 
----
 
-## Codificación de Estados y Colores en WebGUI
 
-| Elemento | Color | Valores RGB | Significado en la Ejecución |
+## Codificación Colores
+
+| Elemento | Color | Valores | Significado |
 | :--- | :--- | :--- | :--- |
-| **Obstáculo Real** | Negro | `[0, 0, 0]` | Paredes y muebles detectados en el plano. |
+| **Obstáculo Real** | Negro | `[0, 0, 0]` | Obstáculos reales detectados en el plano. |
 | **Zona Libre** | Blanco | `[255, 255, 255]` | Celdas pendientes de cobertura. |
 | **Obstáculo Virtual** | Cian | `[255, 255, 0]` | Celdas ya planificadas en la fase de barrido. |
 | **Punto Crítico** | Rosa | `[255, 105, 180]` | Celdas donde el robot se queda sin salidas contiguas. |
-| **Retorno Activo** | Granate | `[0, 0, 160]` | Celda objetivo seleccionada para reconectar con BFS. |
-| **Limpieza Física** | Verde | `[50, 205, 50]` | Celdas visitadas con éxito durante el movimiento en Gazebo. |
-| **Robot / Cabezal** | Azul | `[255, 0, 0]` | Posición instantánea del robot en la rejilla. |
-| **Rejilla** | Gris | `[60, 60, 60]` | Líneas de división de las celdas de $0.30\text{ m}$. |
+| **Retorno Activo** | Granate | `[0, 0, 160]` | Celda objetivo seleccionada. |
+| **Limpieza** | Verde | `[50, 205, 50]` | Celdas limpiadas durante el movimiento en Gazebo. |
+| **Robot / Cabezal** | Azul | `[255, 0, 0]` | Posición real del robot. |
+| **Rejilla** | Gris | `[60, 60, 60]` | Líneas de división de las celdas|
 
 ---
 
@@ -75,10 +72,9 @@ https://github.com/user-attachments/assets/4d85fe30-08ea-443a-b5d1-e43fef1d4d18
 
 
 
----
-
 ## Resultado final
 
+<img width="550" height="500" alt="resultado_final" src="https://github.com/user-attachments/assets/695ee353-d002-4f0f-b554-f9b2884b8098" />
 
 
 ---
