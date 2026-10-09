@@ -19,7 +19,7 @@ $$\begin{pmatrix} \text{columna} \\ \text{fila} \end{pmatrix} = \begin{pmatrix} 
 ## Discretización Métrica del Entorno
 Cada celda tiene un tamaño de 35 x 35 ya que es la dimensión de la aspiradora. El origen de la rejilla está en la esquina inferior izqueirda (x = -4.43, y = -3.55) generando una matriz de 33 filas y 32 columnas.
 Para evitar que el robot choque con alguna de las paredes se añade una franja de seguridad (`SAFETY_MARGIN = 5`). 
-Si la región contiene al menos 15 píxeles negros (`OBSTACLE_THRESHOLD = 15`), se clasifica como obstáculo real (`STATE_REAL_OBSTACLE`), en algunos casos se han añadido celdas concretas como obstáculos para evitar que chocase en zonas concretas, estas celdas se almacenan en `BLOCK_CELL`.
+Si la región contiene al menos 15 píxeles negros (`OBSTACLE_THRESHOLD = 15`), se clasifica como obstáculo real (`STATE_REAL_OBSTACLE`).
 
 
 ## Arquitectura y Lógica de la Solución
