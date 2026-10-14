@@ -40,8 +40,8 @@ $$\text{TARGET\_Y} = \text{Easting}_{\text{barco}} - \text{Easting}_{\text{super
 
 La misión se divide en tres fases principales coordinadas por una máquina de estados:
 
-1. **Despegue y aproximación inicial:** El dron despega a una altitud de crucero constante de $3.0\text{ m}$ y navega hacia el punto central calculado del área de náufragos (`TARGET_X`, `TARGET_Y`).
-2. **Barrido de Waypoints y Percepción:** Sigue una trayectoria estructurada de puntos clave cubriendo el radio estimado de dispersión. Durante esta fase se procesa activamente la cámara ventral en busca de náufragos.
+1. **Despegue y aproximación inicial:** El dron despega a una altitud de crucero constante de $3.0\text{ m}$ y navega hacia el punto central calculado del área de supervivientes (`TARGET_X`, `TARGET_Y`).
+2. **Barrido de Waypoints y Percepción:** Sigue una trayectoria estructurada de puntos clave cubriendo el radio estimado de dispersión. Durante esta fase se procesa activamente la cámara en busca de supervivientes.
 3. **Gestión energética de retorno (RTH):** Si el nivel de batería cae por debajo del umbral del $45\%$, el dron interrumpe la exploración, regresa al origen `(0, 0)`, aterriza, recarga al $100\%$ y vuela de nuevo hacia el último punto pendiente desactivando la visión durante el trayecto de tránsito para optimizar recursos.
 
 ---
@@ -49,7 +49,7 @@ La misión se divide en tres fases principales coordinadas por una máquina de e
 ## Algoritmo
 
 ### 1. Detección Facial Invariante a la Rotación
-Para la detección se hace uso del clasificador entrenado `haarcascade_frontalface_default.xml`. Dado que los náufragos en el agua pueden orientarse en cualquier ángulo con respecto al eje de la cámara cenital (ventral), el algoritmo realiza un barrido angular en cada fotograma capturado:
+Para la detección se hace uso del clasificador entrenado `haarcascade_frontalface_default.xml`. Dado que los supervivientes en el agua pueden orientarse en cualquier ángulo con respecto al eje de la cámara cenital (ventral), el algoritmo realiza un barrido angular en cada fotograma capturado:
 
 - Se convierte la imagen a escala de grises.
 - Se itera sobre una lista de ángulos discretos: $\theta \in [0^\circ, 30^\circ, 60^\circ, \dots, 330^\circ]$.
