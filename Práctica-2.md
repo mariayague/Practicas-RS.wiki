@@ -31,9 +31,8 @@ Mediante el conversor de [Montana State University (RCN)](https://rcn.montana.ed
 
 Tomando el barco como origen local $(0,0)$, el desplazamiento relativo en metros hacia la zona de supervivientes se calcula como:
 
-$$\text{TARGET\_X} = \text{Northing}_{\text{barco}} - \text{Northing}_{\text{supervivientes}} = 4459162 - 4459132 = 30.0\text{ m}$$
-$$\text{TARGET\_Y} = \text{Easting}_{\text{barco}} - \text{Easting}_{\text{supervivientes}} = 430492 - 430532 = -40.0\text{ m}$$
-
+TARGET_X = Northing_barco - Northing_supervivientes = 4459162 - 4459132 =  30.0 m
+TARGET_Y = Easting_barco  - Easting_supervivientes  = 430492  - 430532  = -40.0 m
 ---
 
 ## Detalles de la práctica
@@ -75,9 +74,10 @@ El desplazamiento se realiza mediante consignas de posición (`HAL.set_cmd_pos`)
 
 ## Resultados y Ejecución
 
-Al concluir el recorrido por la totalidad de los waypoints de búsqueda, el dron regresa autónomamente a la base de partida sobre el barco, aterriza de forma segura e imprime en consola el listado definitivo de personas detectadas junto con sus coordenadas de localización para la posterior maniobra de resc
-<img width="520" height="90" alt="Screenshot from 2026-10-14 11-47-21" src="https://github.com/user-attachments/assets/2e9f1ced-84b9-49b4-b148-9036b3423bdb" />
-ate:
+Al concluir el recorrido por la totalidad de los waypoints de búsqueda, el dron regresa autónomamente a la base de partida sobre el barco, aterriza de forma segura e imprime en consola el listado definitivo de personas detectadas junto con sus coordenadas de localización para la posterior maniobra de rescate:
+
+<img width="520" height="110" alt="Screenshot from 2026-10-14 11-47-21" src="https://github.com/user-attachments/assets/2e9f1ced-84b9-49b4-b148-9036b3423bdb" />
+
 
 ```text
 === SUPERVIVIENTES REGISTRADOS ===
@@ -86,6 +86,8 @@ Persona_2 -> Coordenadas: X=37.45, Y=-30.58, Z=2.99
 ...
 Ruta completada. Aterrizando en la base...
 ```
+
+https://github.com/user-attachments/assets/498b4e8e-cd31-4667-a100-0c6e84b57d76
 
 
 
