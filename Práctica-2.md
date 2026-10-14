@@ -1,6 +1,6 @@
 # Práctica 2: Drone Rescue (Rescue People)
 
-El objetivo principal de esta práctica consiste en programar la lógica de navegación autónoma y percepción de un dron cuadricóptero para localizar y reconocer los rostros de náufragos o supervivientes perdidos en el mar, almacenar sus coordenadas espaciales relativas y gestionar de forma eficiente una batería simulada que incluye maniobras de retorno a base, aterrizaje, recarga y reanudación de la misión.
+El objetivo principal de esta práctica consiste en programar la lógica de navegación autónoma y percepción de un dron para localizar y reconocer los rostros de supervivientes perdidos en el mar, almacenar sus coordenadas espaciales relativas y gestionar de forma eficiente una batería simulada que incluye maniobras de retorno a base, aterrizaje, recarga y reanudación de la misión.
 
 ---
 
@@ -9,8 +9,7 @@ El objetivo principal de esta práctica consiste en programar la lógica de nave
 - **HAL (Hardware Abstraction Layer):** Contiene la interfaz de comunicación con los actuadores y sensores del robot en el simulador (Gazebo). Permite enviar órdenes de posición/velocidad (`set_cmd_pos`, `takeoff`, `land`) y recibir la telemetría del dron (`get_position`, cámaras ventral y frontal).
 - **WebGUI:** Proporciona funciones de visualización gráfica en el navegador para depurar en tiempo real las imágenes de las cámaras del dron, superponiendo marcas de detección y el estado de la batería.
 - **cv2 (OpenCV):** Empleada para el procesamiento visual, conversión a escala de grises, rotaciones afines multinivel de los fotogramas y la ejecución del clasificador en cascada (*Haar Cascades*) para la detección de rostros.
-- **time:** Permite gestionar pausas temporales críticas durante maniobras bloqueantes (despegue, aterrizaje y tiempo de recarga).
-- **math:** Utilizada para el cálculo de distancias euclidianas tridimensionales y euclidianas planas entre el dron, los *waypoints* y la base.
+
 
 ---
 
@@ -39,7 +38,7 @@ $$\text{TARGET\_Y} = \text{Easting}_{\text{barco}} - \text{Easting}_{\text{super
 
 ## Detalles de la práctica
 
-La misión se divide en tres fases principales coordinadas por una máquina de estados implícita y monitorización continua:
+La misión se divide en tres fases principales coordinadas por una máquina de estados:
 
 1. **Despegue y aproximación inicial:** El dron despega a una altitud de crucero constante de $3.0\text{ m}$ y navega hacia el punto central calculado del área de náufragos (`TARGET_X`, `TARGET_Y`).
 2. **Barrido de Waypoints y Percepción:** Sigue una trayectoria estructurada de puntos clave cubriendo el radio estimado de dispersión. Durante esta fase se procesa activamente la cámara ventral en busca de náufragos.
@@ -77,7 +76,7 @@ El desplazamiento se realiza mediante consignas de posición (`HAL.set_cmd_pos`)
 ## Resultados y Ejecución
 
 Al concluir el recorrido por la totalidad de los waypoints de búsqueda, el dron regresa autónomamente a la base de partida sobre el barco, aterriza de forma segura e imprime en consola el listado definitivo de personas detectadas junto con sus coordenadas de localización para la posterior maniobra de resc
-<img width="1520" height="390" alt="Screenshot from 2026-10-14 11-47-21" src="https://github.com/user-attachments/assets/2e9f1ced-84b9-49b4-b148-9036b3423bdb" />
+<img width="520" height="90" alt="Screenshot from 2026-10-14 11-47-21" src="https://github.com/user-attachments/assets/2e9f1ced-84b9-49b4-b148-9036b3423bdb" />
 ate:
 
 ```text
@@ -88,7 +87,7 @@ Persona_2 -> Coordenadas: X=37.45, Y=-30.58, Z=2.99
 Ruta completada. Aterrizando en la base...
 ```
 
-Uploading drone_rescue.mp4…
+
 
 
 ---
