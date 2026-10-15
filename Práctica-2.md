@@ -73,13 +73,14 @@ Para considerar que se ha llegado a un Waypoint, se verifica la distancia euclid
 
 Al terminar el recorrido por todos los waypoints, el dron regresa a la base de partida, aterriza e imprime en consola el listado definitivo de personas detectadas junto con sus coordenadas de localización:
 
-<img width="520" height="150" alt="Screenshot from 2026-10-14 11-47-21" src="https://github.com/user-attachments/assets/2e9f1ced-84b9-49b4-b148-9036b3423bdb" />
-
-
 ```text
 === SUPERVIVIENTES REGISTRADOS ===
-Persona_1 -> Coordenadas: X=30.12, Y=-40.05, Z=3.01
-Persona_2 -> Coordenadas: X=37.45, Y=-30.58, Z=2.99
+Persona_1 -> Coordenadas: X=30.53, Y=-39.57, Z=2.99
+Persona_2 -> Coordenadas: X=34.21, Y=-34.77, Z=3.0
+Persona_3 -> Coordenadas: X=36.82, Y=-31.36, Z=3.0
+Persona_4 -> Coordenadas: X=39.26, Y=-33.53, Z=3.0
+Persona_5 -> Coordenadas: X=40.8, Y=-37.75, Z=3.0
+Persona_6 -> Coordenadas: X=24.78, Y=-32.77, Z=3.0
 ...
 Ruta completada. Aterrizando en la base...
 ```
