@@ -20,14 +20,14 @@ Dado que la API del dron no procesa directamente coordenadas geográficas (latit
   - Supervivientes (área estimada inicial): `40º16’47.23” N, 3º49’01.78” W`
 
 Mediante el conversor de [Montana State University (RCN)](https://rcn.montana.edu/Resources/Converter.aspx), se proyectaron las coordenadas al sistema **UTM (Zona 30T)**:
-- **Barco:** Northing = $4459162\text{ m}$, Easting = $430492\text{ m}$
-- **Supervivientes:** Northing = $4459132\text{ m}$, Easting = $430532\text{ m}$
+- **Barco:** Northing = 4459162 m, Easting = 430492 m
+- **Supervivientes:** Northing = 4459132 m, Easting = 430532 m
 
 ### Marcos de referencia y traslación
-- Marco UTM: Easting ($+X$), North ($+Y$).
-- Marco local del dron: North ($+X$), West ($+Y$), Altura ($+Z$).
+- Marco UTM: Easting (+X), North (Y).
+- Marco local del dron: North (X), West (Y), Altura (Z).
 
-Tomando el barco como origen local $(0,0)$, el desplazamiento relativo en metros hacia la zona de supervivientes se calcula como:
+Tomando el barco como origen local (0,0), el desplazamiento relativo en metros hacia la zona de supervivientes se calcula como:
 
   * TARGET_X = Northing_barco - Northing_supervivientes = 4459162 - 4459132 =  30.0 m
   * TARGET_Y = Easting_barco  - Easting_supervivientes  = 430492  - 430532  = -40.0 m
@@ -40,14 +40,14 @@ La misión se divide en tres fases principales coordinadas por una máquina de e
 
 1. **Despegue y aproximación inicial:** El dron despega a una altitud de crucero constante de $3.0\text{ m}$ y navega hacia el punto central calculado del área de supervivientes (`TARGET_X`, `TARGET_Y`).
 2. **Barrido de Waypoints y Percepción:** Sigue una trayectoria estructurada de puntos clave cubriendo el radio estimado de dispersión. Durante esta fase se procesa activamente la cámara en busca de supervivientes.
-3. **Gestión energética de retorno (RTH):** Si el nivel de batería cae por debajo del umbral del $45\%$, el dron interrumpe la exploración, regresa al origen `(0, 0)`, aterriza, recarga al $100\%$ y vuela de nuevo hacia el último punto pendiente desactivando la visión durante el trayecto de tránsito para optimizar recursos.
+3. **Gestión energética de retorno (RTH):** Si el nivel de batería cae por debajo del umbral del $45\%$, el dron interrumpe la exploración, regresa al origen `(0, 0)`, aterriza, recarga (se simulan 2 segundos) al $100\%$ y vuela de nuevo hacia el último punto pendiente desactivando la visión durante el trayecto de tránsito para optimizar recursos.
 
 
 
 ## Algoritmo
 
-### 1. Detección Facial Invariante a la Rotación
-Para la detección se hace uso del clasificador entrenado `haarcascade_frontalface_default.xml`. Dado que los supervivientes en el agua pueden orientarse en cualquier ángulo con respecto al eje de la cámara cenital (ventral), el algoritmo realiza un barrido angular en cada fotograma capturado:
+### 1. Detección Facial
+Para la detección se hace uso del clasificador entrenado `haarcascade_frontalface_default.xml`. Dado que los supervivientes en el agua pueden orientarse en cualquier ángulo con respecto al eje de la cámara, el algoritmo realiza un barrido angular en cada fotograma capturado:
 
 - Se convierte la imagen a escala de grises.
 - Se itera sobre una lista de ángulos discretos: $\theta \in [0^\circ, 30^\circ, 60^\circ, \dots, 330^\circ]$.
@@ -56,7 +56,7 @@ Para la detección se hace uso del clasificador entrenado `haarcascade_frontalfa
 - Se evalúa `detectMultiScale(rotated_gray, scaleFactor=1.04, minNeighbors=1, minSize=(12, 12))`.
 - Al encontrar una coincidencia positiva, se interrumpe la rotación del fotograma actual para reducir el coste computacional y se dibuja un recuadro verde indicador en la interfaz.
 
-### 2. Filtrado Espacial y Registro Único de Supervivientes
+### 2. Registro Único de Supervivientes
 Para evitar duplicados de una misma persona a lo largo de varios fotogramas o giros, se implementa una función de proximidad espacial `registered()`:
 
 $$\text{distancia} = \sqrt{(x_{\text{dron}} - x_{\text{registrado}})^2 + (y_{\text{dron}} - y_{\text{registrado}})^2}$$
@@ -64,16 +64,14 @@ $$\text{distancia} = \sqrt{(x_{\text{dron}} - x_{\text{registrado}})^2 + (y_{\te
 Si la distancia entre la posición actual del dron y cualquier persona previamente guardada es superior al umbral establecido ($3.0\text{ m}$), se almacena el nuevo objetivo asignándole un identificador numérico y sus coordenadas tridimensionales redondeadas.
 
 ### 3. Navegación por Waypoints y Control de Batería
-El desplazamiento se realiza mediante consignas de posición (`HAL.set_cmd_pos`) operando en modo *Heads Free* ($az = 0.0\text{ rad}$):
-- **Consumo:** En cada ciclo a $15\text{ Hz}$, se descuenta una tasa fija de consumo (`CONSUMO_POR_TICK = 0.035%`).
-- **Criterio de llegada:** Se verifica mediante distancia euclidiana en el plano $XY$. Cuando el error de posición es inferior a $0.8\text{ m}$ ($0.6\text{ m}$ en la base), se da el objetivo por alcanzado.
-- **Protocolo de recarga:** Al alcanzar el $45\%$ de batería restante, se suspende la rutina de búsqueda, se retorna a `(0, 0, ALTITUDE)`, se realiza aterrizaje asistido con `HAL.land()`, pausa de carga, nuevo `HAL.takeoff()` y retorno directo al waypoint pendiente.
+Para el consumo de la bateria, en cada ciclo a $15\text{ Hz}$, se descuenta una tasa fija de consumo (`CONSUMO_POR_TICK = 0.035%`). Al alcanzar el $45\%$ de batería restante, se suspende la rutina de búsqueda, se retorna a `(0, 0, ALTITUDE)`, se realiza aterrizaje asistido con `HAL.land()`, pausa de carga, nuevo `HAL.takeoff()` y retorno directo al waypoint pendiente.
 
+Para considerar que se ha llegado a un Waypoint, se verifica la distancia euclidiana en el plano $XY$. Cuando el error de posición es inferior a 0.8\text{ m} (0.6\text{ m} en la base), se da el objetivo por alcanzado.
 
 
 ## Resultados y Ejecución
 
-Al concluir el recorrido por la totalidad de los waypoints de búsqueda, el dron regresa autónomamente a la base de partida sobre el barco, aterriza de forma segura e imprime en consola el listado definitivo de personas detectadas junto con sus coordenadas de localización para la posterior maniobra de rescate:
+Al terminar el recorrido por todos los waypoints, el dron regresa a la base de partida, aterriza e imprime en consola el listado definitivo de personas detectadas junto con sus coordenadas de localización:
 
 <img width="520" height="150" alt="Screenshot from 2026-10-14 11-47-21" src="https://github.com/user-attachments/assets/2e9f1ced-84b9-49b4-b148-9036b3423bdb" />
 
@@ -93,9 +91,9 @@ https://github.com/user-attachments/assets/498b4e8e-cd31-4667-a100-0c6e84b57d76
 
 ## Conclusión
 
-Esta práctica ilustra la integración de algoritmos de visión por computador con sistemas de navegación autónoma y toma de decisiones en vehículos aéreos no tripulados (UAV). El tratamiento de invariancia ante rotaciones para la detección de características biométricas resulta indispensable en tomas cenitales marítimas. Asimismo, la inclusión de una lógica de gestión de autonomía mediante estados de seguridad garantiza la integridad de la plataforma robótica frente a misiones prolongadas en entornos no estructurados.
+En esta práctica se integran algoritmos de visión con sistemas de navegación autónoma y toma de decisiones en vehículos aéreos no tripulados (UAV). Uno de los mayores desafíos del desarrollo fue identificar la necesidad de rotar cada fotograma en ángulos específicos para garantizar un reconocimiento preciso.
 
 ---
 - **Autora:** María Yagüe Llamas
 - **Grado:** Ingeniería de Robótica Software
-- **Asignatura:** Robótica Móvil
+- **Asignatura:** Robótica de Servicio
