@@ -1,4 +1,4 @@
-# Práctica 2: Drone Rescue (Rescue People)
+# Práctica 2: Drone Rescue
 
 El objetivo principal de esta práctica consiste en programar la lógica de navegación autónoma y percepción de un dron para localizar y reconocer los rostros de supervivientes perdidos en el mar, almacenar sus coordenadas espaciales relativas y gestionar de forma eficiente una batería simulada que incluye maniobras de retorno a base, aterrizaje, recarga y reanudación de la misión.
 
