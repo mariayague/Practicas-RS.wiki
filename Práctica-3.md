@@ -47,23 +47,7 @@ A partir de ahí se define la pose del coche **respecto a la calle**:
 Además, los puntos del LiDAR se **giran** un ángulo `heading` para expresarlos en los ejes de la calle y no en los del coche. Así, cuando el coche está inclinado durante la maniobra, el rectángulo con el que se detecta el hueco no se tuerce con él.
  
 ## Detalles de la práctica
- 
-El comportamiento está coordinado por una máquina de estados con siete estados:
- 
-```mermaid
-stateDiagram-v2
-    [*] --> ALIGN
-    ALIGN --> SEARCH: lateral error < 0.1 m
-    SEARCH --> ADVANCE: gap is free
-    ADVANCE --> ENTER: enough room behind
-    ENTER --> STRAIGHTEN: angle > 32° or blocked behind
-    STRAIGHTEN --> DONE: straight
-    STRAIGHTEN --> CORRECT: blocked behind, crooked and room ahead
-    STRAIGHTEN --> DONE: blocked behind otherwise
-    CORRECT --> DONE: straight or blocked ahead
-    DONE --> [*]
-```
- 
+
 1. **Alinearse con la fila de coches (`ALIGN`).** Se mide la distancia a los coches aparcados y se avanza hasta quedar paralelo a ellos a una distancia lateral fija.
 2. **Buscar un hueco (`SEARCH`).** Se avanza por la calle comprobando continuamente si hay un rectángulo libre a la derecha.
 3. **Colocarse (`ADVANCE`).** Una vez encontrado el hueco, se sigue avanzando hasta dejar atrás el espacio que necesita la maniobra.
@@ -118,21 +102,6 @@ $$\text{esquina trasera} = \text{lateral} - 2.43 \cdot \sin(\text{heading}) - 0.
  
 Cada tres iteraciones del bucle se envía la nube de puntos a la interfaz web con `WebGUI.showLidar()`. Se pueden activar o desactivar tres cosas con constantes al principio del código: mostrar o no el visor, mostrar toda la nube o solo los puntos filtrados que usa el algoritmo, y cada cuántas iteraciones se refresca.
  
-## Parámetros principales
- 
-| Parámetro | Valor | Qué hace |
-|---|---|---|
-| `SEARCH_SPEED` | $0.7\text{ m/s}$ | Velocidad mientras busca hueco |
-| `ROW_DISTANCE` | $1.5\text{ m}$ | Distancia lateral a los coches aparcados |
-| `GAP_LENGTH` / `GAP_WIDTH` | $5.5\text{ m}$ / $2.0\text{ m}$ | Tamaño del rectángulo libre |
-| `K_LATERAL` / `K_YAW` | $0.6$ / $1.5$ | Ganancias del control de avance |
-| `ADVANCE_PAST_REAR_CAR` | $11.8\text{ m}$ | Avance desde el morro del coche de atrás |
-| `ENTRY_ANGLE` | $32^\circ$ | Ángulo al que termina el primer giro atrás |
-| `MANEUVER_SPEED` | $0.3\text{ m/s}$ | Velocidad de la maniobra |
-| `REAR_MARGIN` / `FRONT_MARGIN` | $0.5\text{ m}$ / $0.9\text{ m}$ | Distancia mínima a los parachoques |
-| `MAX_DEPTH` | $2.2\text{ m}$ | Profundidad máxima de la esquina trasera |
-| `STRAIGHT_TOL` / `CORRECTION_TOL` | $2^\circ$ / $8^\circ$ | Cuándo está recto y cuándo hace falta corregir |
- 
 ## Resultados y ejecución
  
 Durante la ejecución, el programa imprime por consola los hitos de la maniobra:
@@ -156,7 +125,7 @@ En esta práctica se integra la percepción con un sensor 3D con la navegación 
 - **Ajustar la maniobra:** el espacio disponible detrás es muy justo, así que el ángulo de entrada, el avance previo y los márgenes de seguridad se fueron afinando probando. Además, rectificar mucho al final provocaba choques, por lo que se limitó a una única corrección lenta con una comprobación de seguridad más conservadora hacia delante.
 - **Depurar con el visor:** ver en pantalla la nube de puntos que usa el algoritmo ayudó a entender por qué fallaban unas detecciones y otras no.
 ---
-- **Autor/a:** *María Yagüe*
+- **Autora:** *María Yagüe*
 - **Grado:** *Ingeniería Robótica Software*
 - **Asignatura:** *Robótica de Servicio*
  
