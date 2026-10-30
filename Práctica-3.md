@@ -1,20 +1,20 @@
 # Práctica: Autoparking con LiDAR 3D
  
-El objetivo de esta práctica es programar la lógica de navegación de un coche autónomo para que **encuentre por sí solo una plaza de aparcamiento libre y aparque en ella correctamente**, usando únicamente la información de un LiDAR 3D montado en el techo del vehículo y su odometría (`HAL.getPose3d()`).
+El objetivo de esta práctica es programar la lógica de navegación de un coche autónomo para que encuentre por sí solo una plaza de aparcamiento libre y aparque en ella correctamente, usando únicamente la información de un LiDAR 3D montado en el techo del vehículo y su odometría.
  
-El coche circula por una calle con una fila de coches aparcados a su derecha. Debe avanzar pegado a ellos, detectar un hueco lo bastante grande, adelantarlo hasta una posición de partida y meterse marcha atrás en **aparcamiento en línea** (el coche acaba paralelo a la calle, en el hueco), sin tocar a los coches de delante ni de atrás. La solución funciona tanto si hay coche delante y detrás del hueco como si falta alguno de los dos.
+El coche circula por una calle con una fila de coches aparcados a su derecha. Debe avanzar pegado a ellos, detectar un hueco lo bastante grande, adelantarlo hasta una posición de partida y meterse marcha atrás en el hueco sin tocar a los coches de delante ni de atrás. La solución funciona tanto si hay coche delante y detrás del hueco como si falta alguno de los dos.
  
 ## Librerías
  
-- **Frequency:** regula la frecuencia del bucle de ejecución con `Frequency.tick()` (por defecto $50\text{ Hz}$), para que el control sea estable y esté sincronizado con el simulador.
+- **Frequency:** regula la frecuencia del bucle de ejecución con `Frequency.tick()`
 - **HAL (Hardware Abstraction Layer):** interfaz con los sensores y actuadores del coche en Gazebo. Se usan cuatro funciones:
   - `HAL.getPose3d()`: posición (`x`, `y`) y orientación (`yaw`) del coche respecto al mapa.
-  - `HAL.getLidarData()`: nube de puntos 3D del LiDAR (`points`, una lista de `(x, y, z)` en metros).
-  - `HAL.setV()`: velocidad lineal (negativa = marcha atrás).
-  - `HAL.setW()`: velocidad angular. Hace de "volante": el signo decide hacia qué lado gira el coche.
-  Además, `HAL.print` se sustituye por una función vacía para silenciar los mensajes internos y que en consola solo salgan los del programa.
+  - `HAL.getLidarData()`: nube de puntos 3D del LiDAR.
+  - `HAL.setV()`: velocidad lineal.
+  - `HAL.setW()`: velocidad angular.
 - **WebGUI:** visualización en el navegador. Con `WebGUI.showLidar(points)` se dibuja la nube de puntos del LiDAR, lo que ha sido clave para depurar.
 - **math:** trigonometría para cambiar de sistema de referencia y normalizar ángulos.
+
 ## Qué mide el LiDAR y cómo se interpreta
  
 `HAL.getLidarData().points` devuelve una lista de puntos $(x, y, z)$ en metros, pero en los ejes del propio sensor. En este coche el LiDAR está **girado 90°**: su eje $x$ apunta a la **derecha** del coche, su eje $y$ hacia **delante** y $z$ es la altura respecto al sensor. Para trabajar cómodamente se convierte cada punto a un sistema con origen en el centro del coche:
@@ -29,7 +29,7 @@ No todos los puntos sirven, así que antes de usarlos se filtran:
  
 1. **Por altura:** solo se conservan los puntos cuya altura está entre $0.3\text{ m}$ y $1.5\text{ m}$, que es donde están las carrocerías de los coches. Así se descartan el suelo y todo lo que está por encima.
 2. **Propio coche:** el LiDAR también ve partes del vehículo donde va montado. Se eliminan los puntos que caen dentro de la caja del coche más un pequeño margen ($0.1\text{ m}$ en longitudinal y $0.15\text{ m}$ en lateral), usando sus medidas: $2.19\text{ m}$ del centro al morro, $2.43\text{ m}$ del centro a la trasera y $0.92\text{ m}$ de semiancho.
-Esta función la usan tanto el algoritmo como el visor, así que el visor dibuja los puntos que superan **el mismo filtro** que usa el algoritmo.
+Esta función la usan tanto el algoritmo como el visor, así que el visor dibuja los puntos que superan el mismo filtro que usa el algoritmo.
  
 ### Submuestreo y conversión a 2D (`lidar_points`)
  
@@ -37,7 +37,7 @@ Para el control, `lidar_points()` toma la nube, se queda con uno de cada dos pun
  
 - **Ejes del coche** (`street_frame=False`): se usan para las comprobaciones de seguridad, que dependen de lo que hay delante y detrás del propio vehículo.
 - **Ejes de la calle** (`street_frame=True`): se usan para detectar la fila de coches y el hueco (ver siguiente apartado).
-> El visor no usa el submuestreo: muestra toda la nube filtrada (o la nube completa, según la configuración).
+
  
 ## Marco de referencia de la calle
  
@@ -47,12 +47,12 @@ La calle discurre paralela a uno de los ejes del mundo. Al arrancar se toma como
 street_yaw = round(yaw / (pi / 2)) * (pi / 2)
 ```
  
-A partir de ahí, `street_pose()` devuelve la pose del coche **respecto a la calle**:
+A partir de ahí, `street_pose()` devuelve la pose del coche respecto a la calle:
  
 - `along`: posición a lo largo de la calle.
 - `lateral`: posición perpendicular a la calle (positivo = izquierda).
-- `rel_yaw`: giro del coche respecto a la calle, normalizado a $[-\pi, \pi]$ (positivo = morro hacia la izquierda).
-Los puntos del LiDAR se **giran** el ángulo `rel_yaw` para expresarlos en los ejes de la calle y no en los del coche:
+- `rel_yaw`: giro del coche respecto a la calle, normalizado (positivo = morro hacia la izquierda).
+Los puntos del LiDAR se giran el ángulo `rel_yaw` para expresarlos en los ejes de la calle y no en los del coche:
  
 $$x_{\text{calle}} = x \cdot \cos(\theta_{\text{rel}}) + y \cdot \sin(\theta_{\text{rel}})$$
 
@@ -61,28 +61,40 @@ Así, cuando el coche está inclinado durante la maniobra, el rectángulo con el
  
 ## Máquina de estados
  
-El programa es una máquina de estados que se ejecuta dentro de un bucle infinito. En cada iteración se lee la pose (`along`, `lateral`, `rel_yaw`), se ejecuta el estado actual y se llama a `Frequency.tick()`.
- 
-| Estado | Qué hace | Condición de salida |
-|---|---|---|
-| `ALIGN` | Avanza a $0.7\text{ m/s}$ con el controlador lateral. | Error lateral menor de $0.1\text{ m}$ → `SEARCH` (imprime `Searching for a place`). |
-| `SEARCH` | Sigue avanzando igual y, en cada iteración, comprueba si hay un rectángulo libre a la derecha. | Rectángulo libre → guarda dónde empieza el hueco y cuánto hay que avanzar → `ADVANCE` (imprime `Parking space found`). |
-| `ADVANCE` | Sigue avanzando con el mismo controlador hasta la posición de partida. | `along` supera el inicio del hueco más el avance previo → calcula el fondo máximo del hueco → `ENTER` (imprime `Start parking`). |
-| `ENTER` | Marcha atrás a $0.31\text{ m/s}$ girando a la izquierda (`setW` positivo): la trasera entra en el hueco. | `rel_yaw` mayor de $32^\circ$ o sin sitio atrás → `STRAIGHTEN`. |
-| `STRAIGHTEN` | Marcha atrás a $0.31\text{ m/s}$ girando en sentido contrario (`setW` negativo): el coche se endereza. | `rel_yaw` menor de $2^\circ$ → `FINISH`. Si no, y no hay sitio atrás: → `CORRECT` si la corrección está activada, `rel_yaw` es mayor de $8^\circ$ y hay sitio delante; en caso contrario → `FINISH`. |
-| `CORRECT` | Una única corrección hacia delante a $0.2\text{ m/s}$ con `setW` negativo. | Sin sitio delante o `rel_yaw` menor de $2^\circ$ → `FINISH`. |
-| `FINISH` | Detiene el coche e imprime `Car parked correctly`. | → `STOPPED`. |
-| `STOPPED` | Mantiene velocidad lineal y angular a 0. | — |
- 
+El programa es una máquina de estados que se ejecuta dentro de un bucle infinito.
+
+* **`ALIGN`**
+  * Avanza en línea recta corrigiendo la distancia lateral respecto a la fila de coches. Pasa a `SEARCH` cuando el error lateral es menor a $0.1\text{ m}$.
+
+* **`SEARCH`**
+  * Rastrea el lateral derecho mediante LIDAR buscando un hueco libre de obstáculos. Pasa a `ADVANCE` al detectar una plaza válida y registrar sus cotas.
+
+* **`ADVANCE`**
+  * Continúa recto hasta rebasar la plaza para posicionarse en el punto de entrada. Pasa a `ENTER` cuando la coordenada longitudinal supera el umbral de avance necesario.
+
+* **`ENTER`**
+  * Retrocede marcha atrás girando a la izquierda para insertar la trasera en la plaza. Pasa a `STRAIGHTEN` al alcanzar un giro de $32^\circ$ o si agota el espacio trasero.
+
+* **`STRAIGHTEN`**
+  * Retrocede con giro opuesto para alinear el eje del coche con la acera. Pasa a `FINISH` si el error angular es menor a $2^\circ$; si falta espacio atrás y el ángulo excede $8^\circ$, pasa a `CORRECT`.
+
+* **`CORRECT`**
+  * Avanza hacia delante para completar la alineación en huecos reducidos. Pasa a `FINISH` si queda recto ($< 2^\circ$) o si alcanza la distancia mínima delantera.
+
+* **`FINISH`**
+  * Detiene totalmente la traslación y rotación del vehículo. Transición inmediata a `STOPPED`.
+
+* **`STOPPED`**
+  * Mantiene consignas de velocidad nulas de forma permanente.
+
+
 ## Algoritmo
  
 ### 1. Seguimiento de la fila de coches
  
-Al iniciar, se buscan los puntos (en ejes de la calle) que están a la derecha, a menos de $4.5\text{ m}$ del coche, y a menos de $15\text{ m}$ por delante o por detrás. El más cercano marca el lateral de los coches aparcados. El coche calcula entonces su lateral objetivo para quedar a **$1.5\text{ m}$** de ellos:
+Al iniciar, se buscan los puntos que están a la derecha, a menos de $4.5\text{ m}$ del coche, y a menos de $15\text{ m}$ por delante o por detrás. El más cercano marca el lateral de los coches aparcados. El coche calcula entonces su lateral objetivo para quedar a **$1.5\text{ m}$** de ellos:
  
 $$\text{lateral}_{\text{objetivo}} = \text{lateral} - (d_{\text{fila}} - 1.5)$$
- 
-Si no se ve ninguna fila (o solo una pared lejana, a más de $4.5\text{ m}$), se asume que el coche ya está bien colocado y se mantiene el lateral actual. En ese caso no se imprime `Approaching to cars`.
  
 Para avanzar paralelo a la calle manteniendo esa distancia se usa un control proporcional (`drive_along_street`), siempre a $0.7\text{ m/s}$:
  
@@ -94,21 +106,22 @@ con $K_{\text{lat}} = 0.6$ y $K_{\text{yaw}} = 1.5$. Se limita el ángulo para q
  
 ### 2. Detección geométrica del hueco (`check_slot`)
  
-En lugar de buscar "dos coches y el espacio entre ellos", se comprueba si hay un **rectángulo libre** a la derecha del coche, en los ejes de la calle:
+En lugar de buscar "dos coches y el espacio entre ellos", se comprueba si hay un rectángulo libre a la derecha del coche, en los ejes de la calle:
  
 - **Longitud:** $5.5\text{ m}$, centrada en el coche ($\pm 2.75\text{ m}$). El coche mide $4.62\text{ m}$ ($2.19 + 2.43$), así que queda algo menos de $1\text{ m}$ de holgura.
 - **Anchura:** desde $1.0\text{ m}$ hasta $3.5\text{ m}$ a la derecha, que es la franja donde estarían los coches aparcados.
-Si ningún punto del LiDAR cae dentro del rectángulo, hay hueco. Lo interesante de este enfoque es que **da igual lo que haya fuera del rectángulo**: coche delante, coche detrás, los dos, ninguno o una pared al fondo. Basta con que haya espacio libre suficiente. La comprobación se hace en cada iteración de `SEARCH`, sin ningún filtrado temporal.
+Si ningún punto del LiDAR cae dentro del rectángulo, hay hueco. Lo importante es que da igual lo que haya fuera del rectángulo: coche delante, coche detrás, los dos, ninguno o una pared al fondo. Basta con que haya espacio libre suficiente. La comprobación se hace en cada iteración de `SEARCH`.
  
 Para saber dónde empieza el hueco (`slot_start`, una posición `along`):
  
-- Si se ve un coche detrás (puntos de la franja con `forward_calle` negativo), el inicio es **el morro de ese coche**, es decir, el punto más cercano al coche de entre ellos.
-- Si no se ve ninguno, el inicio es el borde trasero del propio rectángulo libre ($\text{along} - 2.75\text{ m}$) y se anota que no hay coche de referencia.
+- Si se ve un coche detrás (puntos de la franja con `forward_calle` negativo), el inicio es el morro de ese coche, es decir, el punto más cercano al coche de entre ellos.
+- Si no se ve ninguno, el inicio es el borde trasero del propio rectángulo libre ($\text{along} - 2.75\text{ m}$).
+
 ### 3. Colocación previa a la maniobra
  
 El inicio del hueco se guarda en el momento de la detección y ya no se actualiza.
  
-- **Con un coche detrás como referencia**, el coche sigue avanzando hasta que su centro está **$12\text{ m}$** más adelante del morro de ese coche (`along > slot_start + 12`). Esa distancia deja el espacio necesario para que el giro marcha atrás entre bien en el hueco.
+- **Con un coche detrás como referencia**, el coche sigue avanzando hasta que su centro está **$12\text{ m}$** más adelante del morro de ese coche. Esa distancia deja el espacio necesario para que el giro marcha atrás entre bien en el hueco.
 - **Sin coche detrás** no hay referencia: el avance previo es $0\text{ m}$ y, como `slot_start` queda $2.75\text{ m}$ por detrás del coche, la maniobra empieza inmediatamente. Una consecuencia es que, si al arrancar no se ve ninguna fila de coches, el rectángulo está libre desde el primer momento y el coche se pone a aparcar enseguida.
 Justo al terminar el avance se calcula el **fondo máximo del hueco**, que se usa después como límite de seguridad al ir marcha atrás:
  
@@ -118,14 +131,12 @@ es decir, $2.2\text{ m}$ más allá de la fila de coches.
  
 ### 4. La maniobra de aparcamiento
  
-Todo se hace a baja velocidad ($0.31\text{ m/s}$ marcha atrás) y con velocidad angular de $\pm 1\text{ rad/s}$:
- 
-1. **`ENTER`:** marcha atrás con `setW` positivo. El morro gira hacia la izquierda y la trasera entra en el hueco. Termina cuando `rel_yaw` supera **$32^\circ$** o cuando no puede seguir yendo atrás.
-2. **`STRAIGHTEN`:** marcha atrás con `setW` negativo. El coche se endereza hasta quedar paralelo (`rel_yaw` menor de $2^\circ$).
-3. **`CORRECT` (solo si es necesario):** si durante `STRAIGHTEN` se acaba el sitio detrás, el coche sigue más torcido de $8^\circ$ y hay espacio delante, hace **una única** corrección hacia delante a $0.2\text{ m/s}$. Después se da por aparcado, sin más rectificaciones. Esta corrección se puede desactivar con `CORRECTION_ENABLED`.
-### 5. Comprobaciones de seguridad (`no_room`)
- 
-Para no chocar se miden las **holguras** de cada parachoques: la distancia libre entre cada extremo del coche y lo más cercano que haya en el pasillo que ocupa el vehículo. Se calculan con los puntos en **ejes del coche**, de modo que el pasillo gira con él, y si no hay nada se considera una holgura de $15\text{ m}$.
+1. **`ENTER`:** El morro gira hacia la izquierda y la trasera entra en el hueco. Termina cuando `rel_yaw` supera **$32^\circ$** o cuando no puede seguir yendo atrás.
+2. **`STRAIGHTEN`: El coche se endereza hasta quedar paralelo (`rel_yaw` menor de $2^\circ$).
+3. **`CORRECT`:** si durante `STRAIGHTEN` se acaba el sitio detrás, el coche sigue más torcido de $8^\circ$ y hay espacio delante, hace una corrección hacia delante a $0.2\text{ m/s}$. 
+### 5. Comprobaciones de seguridad
+
+Para no chocar se miden las holguras de cada parachoques: la distancia libre entre cada extremo del coche y lo más cercano que haya en el pasillo que ocupa el vehículo. Se calculan con los puntos en **ejes del coche**, de modo que el pasillo gira con él, y si no hay nada se considera una holgura de $15\text{ m}$.
  
 - **Hacia atrás:** el pasillo mide el semiancho del coche más $0.1\text{ m}$ por cada lado. Se considera bloqueado si queda menos de $0.5\text{ m}$ hasta el parachoques trasero **o** si la esquina trasera derecha llega al fondo del hueco calculado antes. Esa esquina se obtiene con la geometría del coche y su ángulo:
 $$\text{esquina trasera} = \text{lateral} - 2.43 \cdot \sin(\text{rel\_yaw}) - 0.92 \cdot \cos(\text{rel\_yaw})$$
@@ -140,18 +151,6 @@ Cada tres iteraciones del bucle se envía la nube de puntos a la interfaz web co
 - `VIEWER_EVERY`: cada cuántas iteraciones se refresca.
 
 ## Resultados y ejecución
- 
-Durante la ejecución, el programa imprime por consola los hitos de la maniobra:
- 
-```text
-Approaching to cars
-Searching for a place
-Parking space found
-Start parking
-Car parked correctly
-```
- 
-`Approaching to cars` solo aparece si al arrancar se ha detectado una fila de coches a la derecha.
  
 https://github.com/user-attachments/assets/bb350ad2-4fc7-40d2-a11b-47e804e18e98
  
