@@ -114,7 +114,17 @@ Start parking
 Car parked correctly
 ```
  
-<!-- Añade aquí tu vídeo o GIF de la ejecución -->
+
+https://github.com/user-attachments/assets/bb350ad2-4fc7-40d2-a11b-47e804e18e98
+
+
+https://github.com/user-attachments/assets/04aac752-db5e-4ac7-a909-aa31bde06a55
+
+
+https://github.com/user-attachments/assets/16493b00-39b1-4b3b-b868-4ef771a94fa3
+
+
+
  
 ## Conclusión
  
