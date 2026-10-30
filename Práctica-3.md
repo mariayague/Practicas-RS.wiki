@@ -57,6 +57,8 @@ Los puntos del LiDAR se giran el ángulo `rel_yaw` para expresarlos en los ejes 
 $$x_{\text{calle}} = x \cdot \cos(\theta_{\text{rel}}) + y \cdot \sin(\theta_{\text{rel}})$$
 
 $$y_{\text{calle}} = y \cdot \cos(\theta_{\text{rel}}) - x \cdot \sin(\theta_{\text{rel}})$$
+
+
 Así, cuando el coche está inclinado durante la maniobra, el rectángulo con el que se detecta el hueco no se tuerce con él. El origen sigue estando en el coche, así que `forward_calle` y `right_calle` son distancias medidas desde el coche pero en la dirección de la calle.
  
 ## Máquina de estados
@@ -82,10 +84,10 @@ El programa es una máquina de estados que se ejecuta dentro de un bucle infinit
   * Avanza hacia delante para completar la alineación en huecos reducidos. Pasa a `FINISH` si queda recto ($< 2^\circ$) o si alcanza la distancia mínima delantera.
 
 * **`FINISH`**
-  * Detiene totalmente la traslación y rotación del vehículo. Transición inmediata a `STOPPED`.
+  * Detiene totalmente el vehículo. Transición inmediata a `STOPPED`.
 
 * **`STOPPED`**
-  * Mantiene consignas de velocidad nulas de forma permanente.
+  * Mantiene velocidad nula de forma permanente.
 
 
 ## Algoritmo
@@ -96,17 +98,11 @@ Al iniciar, se buscan los puntos que están a la derecha, a menos de $4.5\text{ 
  
 $$\text{lateral}_{\text{objetivo}} = \text{lateral} - (d_{\text{fila}} - 1.5)$$
  
-Para avanzar paralelo a la calle manteniendo esa distancia se usa un control proporcional (`drive_along_street`), siempre a $0.7\text{ m/s}$:
- 
-$$\text{error} = \text{lateral} - \text{lateral}_{\text{objetivo}}$$
- 
-$$\text{giro} = \text{clamp}(K_{\text{lat}} \cdot \text{error},\ \pm 22^\circ) \qquad \omega = K_{\text{yaw}} \cdot \text{normalizar}(\text{yaw}_{\text{calle}} - \text{giro} - \text{yaw})$$
- 
-con $K_{\text{lat}} = 0.6$ y $K_{\text{yaw}} = 1.5$. Se limita el ángulo para que las correcciones sean suaves y el coche no se cruce en la calle. Este mismo controlador se usa en `ALIGN`, `SEARCH` y `ADVANCE`.
+Para avanzar paralelo a la calle manteniendo esa distancia se usa un control proporcional (`drive_along_street`). Se limita el ángulo para que las correcciones sean suaves y el coche no se cruce en la calle. Este mismo controlador se usa en `ALIGN`, `SEARCH` y `ADVANCE`.
  
 ### 2. Detección geométrica del hueco (`check_slot`)
  
-En lugar de buscar "dos coches y el espacio entre ellos", se comprueba si hay un rectángulo libre a la derecha del coche, en los ejes de la calle:
+En lugar de buscar dos coches y el espacio entre ellos, se comprueba si hay un rectángulo libre a la derecha del coche, en los ejes de la calle:
  
 - **Longitud:** $5.5\text{ m}$, centrada en el coche ($\pm 2.75\text{ m}$). El coche mide $4.62\text{ m}$ ($2.19 + 2.43$), así que queda algo menos de $1\text{ m}$ de holgura.
 - **Anchura:** desde $1.0\text{ m}$ hasta $3.5\text{ m}$ a la derecha, que es la franja donde estarían los coches aparcados.
@@ -117,29 +113,17 @@ Para saber dónde empieza el hueco (`slot_start`, una posición `along`):
 - Si se ve un coche detrás (puntos de la franja con `forward_calle` negativo), el inicio es el morro de ese coche, es decir, el punto más cercano al coche de entre ellos.
 - Si no se ve ninguno, el inicio es el borde trasero del propio rectángulo libre ($\text{along} - 2.75\text{ m}$).
 
-### 3. Colocación previa a la maniobra
- 
-El inicio del hueco se guarda en el momento de la detección y ya no se actualiza.
- 
-- **Con un coche detrás como referencia**, el coche sigue avanzando hasta que su centro está **$12\text{ m}$** más adelante del morro de ese coche. Esa distancia deja el espacio necesario para que el giro marcha atrás entre bien en el hueco.
-- **Sin coche detrás** no hay referencia: el avance previo es $0\text{ m}$ y, como `slot_start` queda $2.75\text{ m}$ por detrás del coche, la maniobra empieza inmediatamente. Una consecuencia es que, si al arrancar no se ve ninguna fila de coches, el rectángulo está libre desde el primer momento y el coche se pone a aparcar enseguida.
-Justo al terminar el avance se calcula el **fondo máximo del hueco**, que se usa después como límite de seguridad al ir marcha atrás:
- 
-$$\text{fondo} = \text{lateral} - (1.5 + 2.2)$$
- 
-es decir, $2.2\text{ m}$ más allá de la fila de coches.
- 
-### 4. La maniobra de aparcamiento
+### 3. La maniobra de aparcamiento
  
 1. **`ENTER`:** El morro gira hacia la izquierda y la trasera entra en el hueco. Termina cuando `rel_yaw` supera **$32^\circ$** o cuando no puede seguir yendo atrás.
-2. **`STRAIGHTEN`: El coche se endereza hasta quedar paralelo (`rel_yaw` menor de $2^\circ$).
-3. **`CORRECT`:** si durante `STRAIGHTEN` se acaba el sitio detrás, el coche sigue más torcido de $8^\circ$ y hay espacio delante, hace una corrección hacia delante a $0.2\text{ m/s}$. 
+2. **`STRAIGHTEN`:** El coche se endereza hasta quedar paralelo (`rel_yaw` menor de $2^\circ$).
+3. **`CORRECT`:** si durante `STRAIGHTEN` se acaba el sitio detrás, el coche sigue más torcido de $8^\circ$ y hay espacio delante, hace una corrección hacia delante a $0.2.\text{ m/s}$ 
 ### 5. Comprobaciones de seguridad
 
-Para no chocar se miden las holguras de cada parachoques: la distancia libre entre cada extremo del coche y lo más cercano que haya en el pasillo que ocupa el vehículo. Se calculan con los puntos en **ejes del coche**, de modo que el pasillo gira con él, y si no hay nada se considera una holgura de $15\text{ m}$.
+Para no chocar se miden las holguras de cada parachoques: la distancia libre entre cada extremo del coche y lo más cercano que haya en el pasillo que ocupa el vehículo. Se calculan con los puntos en ejes del coche, de modo que el pasillo gira con él, y si no hay nada se considera una holgura de $15\text{ m}$.
  
-- **Hacia atrás:** el pasillo mide el semiancho del coche más $0.1\text{ m}$ por cada lado. Se considera bloqueado si queda menos de $0.5\text{ m}$ hasta el parachoques trasero **o** si la esquina trasera derecha llega al fondo del hueco calculado antes. Esa esquina se obtiene con la geometría del coche y su ángulo:
-$$\text{esquina trasera} = \text{lateral} - 2.43 \cdot \sin(\text{rel\_yaw}) - 0.92 \cdot \cos(\text{rel\_yaw})$$
+- **Hacia atrás:** el pasillo mide el semiancho del coche más $0.1\text{ m}$ por cada lado. Se considera bloqueado si queda menos de $0.5\text{ m}$ hasta el parachoques trasero o si la esquina trasera derecha llega al fondo del hueco calculado antes. Esa esquina se obtiene con la geometría del coche y su ángulo.
+
  
 - **Hacia delante:** al corregir con el giro al máximo, el morro barre una zona más ancha que el propio coche. Por eso la comprobación usa un pasillo de semiancho más $0.35\text{ m}$ por cada lado y exige al menos $0.9\text{ m}$ libres delante. Si no se cumple, simplemente no se corrige (o se interrumpe la corrección).
 ### 6. Visualización del LiDAR
@@ -151,25 +135,25 @@ Cada tres iteraciones del bucle se envía la nube de puntos a la interfaz web co
 - `VIEWER_EVERY`: cada cuántas iteraciones se refresca.
 
 ## Resultados y ejecución
+
+**ESCENARIO CON COCHES DELANTE Y DETRÁS**
  
 https://github.com/user-attachments/assets/bb350ad2-4fc7-40d2-a11b-47e804e18e98
+
+**ESCENARIO SÓLO CON COCHES DELANTE**
  
 https://github.com/user-attachments/assets/04aac752-db5e-4ac7-a909-aa31bde06a55
+
+**ESCENARIO SÓLO CON COCHES DETRÁS**
  
 https://github.com/user-attachments/assets/16493b00-39b1-4b3b-b868-4ef771a94fa3
  
-## Limitaciones
- 
-- La calle debe ir alineada con un eje del mundo, porque su dirección se redondea al múltiplo de $90^\circ$ más cercano.
-- Los coches aparcados deben estar a la derecha: el algoritmo solo mira ese lado.
-- El lateral objetivo se calcula una sola vez, al arrancar, y no se vuelve a ajustar con la fila.
-- Parámetros como el avance previo de $12\text{ m}$ o el ángulo de $32^\circ$ se afinaron probando en este mundo y con este coche, por lo que pueden necesitar reajuste en otros.
-- Solo se permite una corrección hacia delante, así que si el coche acaba más torcido del límite y no hay sitio delante, se da por terminado igualmente.
+
 ## Conclusión
  
-En esta práctica se integra la percepción con un sensor 3D con la navegación y la toma de decisiones de un vehículo autónomo. Los mayores retos fueron:
+En esta práctica se integra la percepción con un sensor 3D con la navegación y la toma de decisiones de un vehículo autónomo. Los mayores que han surgido son:
  
-- **Interpretar bien el LiDAR:** entender sus ejes girados, filtrar por altura y quitar los puntos del propio coche para que no se "vea a sí mismo".
+- **Interpretar bien el LiDAR:** entender sus ejes girados, filtrar por altura y quitar los puntos del propio coche para que no se vea a sí mismo.
 - **Detectar el hueco de forma geométrica**, con un rectángulo libre, para que funcione tanto si hay coches delante y detrás como si no.
 - **Ajustar la maniobra:** el espacio disponible detrás es muy justo, así que el ángulo de entrada, el avance previo y los márgenes de seguridad se fueron afinando probando. Además, rectificar mucho al final provocaba choques, por lo que se limitó a una única corrección lenta con una comprobación de seguridad más conservadora hacia delante.
 - **Depurar con el visor:** ver en pantalla la nube de puntos que usa el algoritmo ayudó a entender por qué fallaban unas detecciones y otras no.
