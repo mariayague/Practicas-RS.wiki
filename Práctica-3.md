@@ -54,10 +54,9 @@ A partir de ahí, `street_pose()` devuelve la pose del coche **respecto a la cal
 - `rel_yaw`: giro del coche respecto a la calle, normalizado a $[-\pi, \pi]$ (positivo = morro hacia la izquierda).
 Los puntos del LiDAR se **giran** el ángulo `rel_yaw` para expresarlos en los ejes de la calle y no en los del coche:
  
-$$\text{forward}_{\text{calle}} = \text{forward} \cdot \cos(\text{rel\_yaw}) + \text{right} \cdot \sin(\text{rel\_yaw})$$
+$$x_{\text{calle}} = x \cdot \cos(\theta_{\text{rel}}) + y \cdot \sin(\theta_{\text{rel}})$$
 
-$$\text{right}_{\text{calle}} = \text{right} \cdot \cos(\text{rel\_yaw}) - \text{forward} \cdot \sin(\text{rel\_yaw})$$
- 
+$$y_{\text{calle}} = y \cdot \cos(\theta_{\text{rel}}) - x \cdot \sin(\theta_{\text{rel}})$$
 Así, cuando el coche está inclinado durante la maniobra, el rectángulo con el que se detecta el hueco no se tuerce con él. El origen sigue estando en el coche, así que `forward_calle` y `right_calle` son distancias medidas desde el coche pero en la dirección de la calle.
  
 ## Máquina de estados
