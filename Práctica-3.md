@@ -140,11 +140,11 @@ Cada tres iteraciones del bucle se envía la nube de puntos a la interfaz web co
  
 https://github.com/user-attachments/assets/bb350ad2-4fc7-40d2-a11b-47e804e18e98
 
-**ESCENARIO SÓLO CON COCHES DELANTE**
+**ESCENARIO SOLO CON COCHES DELANTE**
  
 https://github.com/user-attachments/assets/04aac752-db5e-4ac7-a909-aa31bde06a55
 
-**ESCENARIO SÓLO CON COCHES DETRÁS**
+**ESCENARIO SOLO CON COCHES DETRÁS**
  
 https://github.com/user-attachments/assets/16493b00-39b1-4b3b-b868-4ef771a94fa3
  
