@@ -64,20 +64,6 @@ Así, cuando el coche está inclinado durante la maniobra, el rectángulo con el
  
 El programa es una máquina de estados que se ejecuta dentro de un bucle infinito. En cada iteración se lee la pose (`along`, `lateral`, `rel_yaw`), se ejecuta el estado actual y se llama a `Frequency.tick()`.
  
-```mermaid
-stateDiagram-v2
-    [*] --> ALIGN
-    ALIGN --> SEARCH: error lateral menor de 0.1 m
-    SEARCH --> ADVANCE: rectángulo libre
-    ADVANCE --> ENTER: avance previo completado
-    ENTER --> STRAIGHTEN: ángulo de giro alcanzado o sin sitio atrás
-    STRAIGHTEN --> FINISH: coche paralelo
-    STRAIGHTEN --> CORRECT: sin sitio atrás, muy torcido y con sitio delante
-    STRAIGHTEN --> FINISH: sin sitio atrás en el resto de casos
-    CORRECT --> FINISH: sin sitio delante o coche paralelo
-    FINISH --> STOPPED
-```
- 
 | Estado | Qué hace | Condición de salida |
 |---|---|---|
 | `ALIGN` | Avanza a $0.7\text{ m/s}$ con el controlador lateral. | Error lateral menor de $0.1\text{ m}$ → `SEARCH` (imprime `Searching for a place`). |
@@ -153,32 +139,7 @@ Cada tres iteraciones del bucle se envía la nube de puntos a la interfaz web co
 - `SHOW_LIDAR`: activar o desactivar el visor.
 - `ONLY_FILTERED`: mostrar solo los puntos filtrados que usa el algoritmo (sin suelo, techo ni el propio coche) o toda la nube.
 - `VIEWER_EVERY`: cada cuántas iteraciones se refresca.
-## Parámetros
- 
-| Parámetro | Valor | Significado |
-|---|---|---|
-| `SEARCH_SPEED` | $0.7\text{ m/s}$ | Velocidad al avanzar por la calle |
-| `ROW_DISTANCE` | $1.5\text{ m}$ | Distancia lateral deseada a la fila de coches |
-| `ROW_MAX_DIST` | $4.5\text{ m}$ | Más allá de esta distancia, los puntos no se consideran fila |
-| `SLOT_LENGTH` | $5.5\text{ m}$ | Longitud del rectángulo libre |
-| `SLOT_WIDTH` | $2.0\text{ m}$ | Anchura del rectángulo (desde `ROW_DISTANCE - 0.5` hasta `ROW_DISTANCE + SLOT_WIDTH`) |
-| `LATERAL_GAIN` | $0.6$ | Ganancia proporcional del error lateral (rad por metro) |
-| `YAW_GAIN` | $1.5$ | Ganancia proporcional del error de orientación |
-| `STEER_LIMIT` | $22^\circ$ | Límite del ángulo de corrección lateral |
-| `APPROACH_ADVANCE` | $12\text{ m}$ | Avance desde el morro del coche de atrás antes de maniobrar |
-| `ADVANCE_NO_REAR_CAR` | $0\text{ m}$ | Avance extra si no se ve coche detrás |
-| `MANEUVER_SPEED` | $0.31\text{ m/s}$ | Velocidad en marcha atrás |
-| `CORRECTION_SPEED` | $0.2\text{ m/s}$ | Velocidad de la corrección hacia delante |
-| `STEERING` | $1.0\text{ rad/s}$ | Velocidad angular durante la maniobra |
-| `TURN_ANGLE` | $32^\circ$ | Ángulo con la calle que termina `ENTER` |
-| `STRAIGHT_TOLERANCE` | $2^\circ$ | Ángulo por debajo del cual el coche se considera paralelo |
-| `FINAL_TOLERANCE` | $8^\circ$ | Ángulo por encima del cual se intenta la corrección hacia delante |
-| `REAR_MARGIN` | $0.5\text{ m}$ | Distancia mínima al parachoques trasero |
-| `FRONT_MARGIN` | $0.9\text{ m}$ | Distancia mínima al parachoques delantero |
-| `EXTRA_SWEEP` | $0.35\text{ m}$ | Semiancho extra del pasillo al mirar hacia delante |
-| `MAX_DEPTH` | $2.2\text{ m}$ | Fondo máximo de la esquina trasera, contado desde la fila de coches |
-| `CORRECTION_ENABLED` | `True` | Permite o no la corrección hacia delante |
- 
+
 ## Resultados y ejecución
  
 Durante la ejecución, el programa imprime por consola los hitos de la maniobra:
