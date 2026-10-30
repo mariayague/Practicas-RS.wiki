@@ -118,7 +118,7 @@ Para saber dónde empieza el hueco (`slot_start`, una posición `along`):
 1. **`ENTER`:** El morro gira hacia la izquierda y la trasera entra en el hueco. Termina cuando `rel_yaw` supera **$32^\circ$** o cuando no puede seguir yendo atrás.
 2. **`STRAIGHTEN`:** El coche se endereza hasta quedar paralelo (`rel_yaw` menor de $2^\circ$).
 3. **`CORRECT`:** si durante `STRAIGHTEN` se acaba el sitio detrás, el coche sigue más torcido de $8^\circ$ y hay espacio delante, hace una corrección hacia delante a $0.2.\text{ m/s}$ 
-### 5. Comprobaciones de seguridad
+### 4. Comprobaciones de seguridad
 
 Para no chocar se miden las holguras de cada parachoques: la distancia libre entre cada extremo del coche y lo más cercano que haya en el pasillo que ocupa el vehículo. Se calculan con los puntos en ejes del coche, de modo que el pasillo gira con él, y si no hay nada se considera una holgura de $15\text{ m}$.
  
@@ -126,7 +126,7 @@ Para no chocar se miden las holguras de cada parachoques: la distancia libre ent
 
  
 - **Hacia delante:** al corregir con el giro al máximo, el morro barre una zona más ancha que el propio coche. Por eso la comprobación usa un pasillo de semiancho más $0.35\text{ m}$ por cada lado y exige al menos $0.9\text{ m}$ libres delante. Si no se cumple, simplemente no se corrige (o se interrumpe la corrección).
-### 6. Visualización del LiDAR
+### 5. Visualización del LiDAR
  
 Cada tres iteraciones del bucle se envía la nube de puntos a la interfaz web con `WebGUI.showLidar()`. Con constantes al principio del código se puede configurar:
  
