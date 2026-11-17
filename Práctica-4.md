@@ -51,13 +51,13 @@ Con la máscara de cada estantería se mide su extensión real $(e_x, e_y)$ en m
 ### Actualizar el mapa al mover una estantería
 
 - **Al levantarla** (`erase_shelf`): se borran del mapa sus píxeles, porque ya no es un obstáculo fijo, va con el robot.
-- **Al soltarla** (`paint_shelf`): se pinta su huella **rectangular** en el sitio nuevo. Si el robot ha girado mientras la llevaba, la estantería ha girado con él, así que el rectángulo se pinta girado el mismo ángulo $\delta$:
+- **Al soltarla** (`paint_shelf`): se pinta su huella rectangular en el sitio nuevo. Si el robot ha girado mientras la llevaba, la estantería ha girado con él, así que el rectángulo se pinta girado el mismo ángulo $\delta$:
 
 $$\delta = \text{yaw}_{\text{al soltar}} - \text{yaw}_{\text{al levantar}}$$
 
-Esto resolvió un problema visible: al principio el mapa dibujaba siempre la estantería sin girar y no cuadraba con lo que se veía en Gazebo.
+Esto fue un problema que tuve porque al principio el mapa dibujaba siempre la estantería sin girar y no cuadraba con lo que se veía en Gazebo. Tras aplicar esa transformación ya se pintaba de manera correcta.
 
-## Esquema de la maniobra
+## Secuencia de maniobra
 
 Los tres apartados siguen la misma secuencia para cada estantería:
 
@@ -68,15 +68,13 @@ Los tres apartados siguen la misma secuencia para cada estantería:
 5. Soltarla y pintarla en el mapa en su nueva posición.
 6. Salir de debajo de ella y pasar a la siguiente.
 
-Las velocidades son las de la especificación: $0.5\text{ m/s}$ sin carga, $0.3\text{ m/s}$ con la estantería y $0.2\text{ m/s}$ en el tramo final entre patas.
+
 
 ---
 
 ## Apartado (a): robot puntual y obstáculos engordados
 
-### La idea
-
-Se trata el robot como un **punto** y se compensa su tamaño **engordando los obstáculos**. Así el planificador solo comprueba un píxel por estado. El engordado se hace con una erosión de la zona libre:
+Se trata el robot como un punto y se engordan los obstáculos. El engordado se hace con una erosión de la zona libre:
 
 ```python
 kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2*r + 1, 2*r + 1))
@@ -90,9 +88,9 @@ Con un radio de $6$ píxeles, tanto sin carga como con ella (`RADIUS_ROBOT_PX`, 
 - **Espacio de estados:** `RealVectorStateSpace(2)` en píxeles.
 - **Validez:** el estado es válido si el píxel del mapa engordado es libre.
 - **Planificador:** `RRTstar` con `PathLengthOptimizationObjective`, y después `PathSimplifier` para acortar la ruta con atajos.
-- **Inicio y meta no libres:** si caen dentro de un obstáculo engordado (por ejemplo, el centro de una estantería), se busca la celda libre más cercana (`snap_to_free`).
+- **Inicio y meta no libres:** si caen dentro de un obstáculo engordado, se busca la celda libre más cercana (`snap_to_free`).
 
-Al llevar la estantería, esta se excluye del mapa (`exclude=i`): ya no es obstáculo, es parte del robot.
+Al llevar la estantería, esta se excluye del mapa: ya no es obstáculo, es parte del robot.
 
 ### Control reactivo: girar y avanzar
 
@@ -101,9 +99,6 @@ El robot holonómico gira en el sitio, así que el pilotaje se descompone en dos
 - **TURN** (`align_to`): gira en el sitio hasta orientarse hacia el siguiente punto.
 - **DRIVE** (`drive_to`): avanza en línea recta con un punto de mira a $0.4\text{ m}$, corrigiendo el rumbo con un control proporcional. Si el error de rumbo supera $0.4\text{ rad}$ no avanza.
 
-### Punto de acceso
-
-La estantería se puede abordar por cuatro lados (el rumbo de la estantería más $k\cdot 90^\circ$). Para cada lado se busca el primer punto libre a partir de la mitad de la estantería más el radio del robot, y se elige el **más cercano al robot**.
 
 ### Problemas y soluciones
 
@@ -111,42 +106,28 @@ La estantería se puede abordar por cuatro lados (el rumbo de la estantería má
 |---|---|
 | El robot rozaba las patas al entrar | Girar **antes** de entrar, en el punto de acceso, y entrar a $0.2\text{ m/s}$ |
 | El mapa no reflejaba la estantería soltada | `erase_shelf` al levantar y `paint_shelf` al soltar |
-| Al salir de la primera estantería se quedaba mal orientado | Giro previo de $90^\circ$ antes de retroceder, solo para la estantería 1 |
 | El destino caía dentro de un obstáculo engordado | `snap_to_free` mueve el objetivo a la celda libre más cercana |
 
 ---
 
 ## Apartado (b): sin engordar, con geometrías distintas
 
-### La idea
-
-Engordar los obstáculos sirve cuando el robot es siempre igual, pero aquí **la geometría cambia**: de ida el robot es pequeño y de vuelta el conjunto robot + estantería es un rectángulo bastante mayor. Por eso se deja el mapa **sin engordar** y se comprueba la **huella real** del cuerpo en cada estado.
+Engordar los obstáculos sirve cuando el robot es siempre igual, pero ahora la geometría cambia: de ida el robot es pequeño y de vuelta el conjunto robot + estantería es un rectángulo más grande. Por eso se deja el mapa sin engordar** y se comprueba la huella real del cuerpo en cada estado.
 
 | Trayecto | Huella | Referencia de giro |
 |---|---|---|
 | Ida | `ROBOT_SIZE` | `yaw_ref = 0` |
 | Vuelta | `SHELF_EXTENT[i]` (medida con las patas) | `yaw_ref =` yaw del robot al levantar |
 
-### Huella exacta
-
-La huella es un rectángulo muestreado con un punto por píxel. Dado un estado $(x, y, \varphi)$, cada punto local $(p_x, p_y)$ pasa al mundo con:
-
-$$x_w = x + p_x\cos\varphi - p_y\sin\varphi \qquad y_w = y + p_x\sin\varphi + p_y\cos\varphi$$
-
-y el estado es válido si todos los píxeles correspondientes son libres. En la vuelta se usa $\varphi = \text{yaw} - \text{yaw}_{\text{ref}}$, porque la estantería está fija respecto al robot y gira con él. A cada semilado se le resta $0.04\text{ m}$ por la discretización del mapa.
-
-### Planificación en SE(2)
-
-El espacio de estados pasa a ser `SE2StateSpace`, con $(x, y, \text{yaw})$, porque ahora la orientación importa. El planificador es el mismo (`RRTstar` + `PathSimplifier`), con resolución de comprobación de $0.003$.
 
 ### Validar con el modelo del controlador
 
-Aquí apareció el problema más sutil: una ruta puede ser válida para OMPL y no serlo para el robot, porque el controlador **gira en el sitio y avanza recto**, no sigue la curva suave que supone el planificador. La solución fue `validate_motion`, que re-comprueba la ruta con el mismo modelo que usa el controlador:
+Una ruta puede ser válida para OMPL y no serlo para el robot, porque el controlador gira en el sitio y avanza recto, no sigue la curva suave que supone el planificador. La solución fue `validate_motion`, que re-comprueba la ruta con el mismo modelo que usa el controlador:
 
 - Cada giro en el sitio se discretiza en pasos de $0.1\text{ rad}$.
 - Cada tramo recto, en pasos de $5\text{ cm}$.
 
-Si falla, se vuelve a planificar (hasta 4 intentos). Si ninguna pasa, se usa la primera con un aviso.
+Si falla, se vuelve a planificar (hasta 8 intentos). Si ninguna pasa, se usa la primera con un aviso.
 
 ### Problemas y soluciones
 
@@ -155,7 +136,6 @@ Si falla, se vuelve a planificar (hasta 4 intentos). Si ninguna pasa, se usa la 
 | Ruta válida en OMPL pero que choca al ejecutarla | `validate_motion` con el modelo "girar y avanzar" |
 | La estantería gira con el robot y barre más espacio | Huella rotada con $\text{yaw} - \text{yaw}_{\text{ref}}$ |
 | El punto de acceso quedaba dentro de la estantería | Se comprueba la huella del robot orientada hacia la estantería |
-| Mapa desactualizado al soltar | Se pinta el rectángulo girado $\delta$ |
 
 ---
 
