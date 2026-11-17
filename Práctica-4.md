@@ -193,7 +193,7 @@ Esta práctica integra la planificación de caminos con OMPL con el pilotaje de 
 - **Calibrar bien el mapa:** una transformación mundo-píxel mal ajustada hace que todo lo demás parezca fallar. Pintar la información sobre el mapa fue lo que me permitió comprobarla.
 - **El mapa debe cambiar con el mundo:** borrar la estantería al levantarla y pintarla, girada, al soltarla evita planificar sobre un almacén que ya no existe.
 - **Un camino válido para el planificador puede no serlo para el robot:** hay que validarlo con el mismo modelo de movimiento que usa el controlador.
-- **Un Ackermann no se comporta como un robot holonómico: hay que tener en cuenta su radio de giro mínimo.
+- **Un Ackermann no se comporta como un robot holonómico:** hay que tener en cuenta su radio de giro mínimo.
 
 ---
 
