@@ -1,12 +1,12 @@
 # Práctica 4: Amazon Warehouse con OMPL
 
-El objetivo de esta práctica es programar la lógica de navegación de un robot de servicio en logística para que mueva **de forma autónoma** las 6 estanterías del almacén `Warehouse 1`, usando la biblioteca de planificación de caminos **OMPL** y un pilotaje reactivo basado solo en la posición del robot (odometría).
+El objetivo de esta práctica es programar la lógica de navegación de un robot de servicio en logística para que mueva **de forma autónoma** las 6 estanterías del almacén `Warehouse 1`, usando la biblioteca de planificación de caminos **OMPL** y un pilotaje reactivo basado solo en la posición del robot.
 
-La práctica se resuelve en tres apartados, cada uno más realista que el anterior:
+La práctica se resuelve en tres apartados:
 
-- **(a)** Planificación puramente puntual con el robot cuadrado holonómico y **obstáculos engordados**.
-- **(b)** Sin engordar los obstáculos, pero con **geometrías distintas** en el trayecto de ida (robot solo) y en el de vuelta (robot con la estantería a bordo).
-- **(c)** Navegación con el **robot rectangular con dinámica Ackermann**, con sus restricciones de movimiento (no gira en el sitio, radio de giro mínimo, marcha atrás).
+- **(a)** Planificación puntual con el robot cuadrado holonómico y obstáculos engordados.
+- **(b)** Sin engordar los obstáculos, pero con geometrías distintas en el trayecto de ida (robot solo) y en el de vuelta (robot con la estantería cargada).
+- **(c)** Navegación con el robot rectangular con dinámica Ackermann, con restricciones de movimiento.
 
 En todos los casos hay que actualizar el mapa cuando se traslada una estantería, porque deja de estar en su posición original.
 
@@ -23,7 +23,7 @@ En todos los casos hay que actualizar el mapa cuando se traslada una estantería
 - **OpenCV y NumPy:** operaciones morfológicas sobre el mapa, componentes conexas y cálculo vectorizado.
 - **math:** trigonometría y normalización de ángulos.
 
-## Del mundo al mapa (común a los tres apartados)
+## Mapa
 
 ### Transformación mundo ↔ píxel
 
@@ -31,7 +31,7 @@ El planificador trabaja sobre la imagen del almacén, así que hace falta pasar 
 
 $$\text{col} = -\text{PPM}\cdot y + \frac{\text{COLS}}{2} \qquad \text{fila} = -\text{PPM}\cdot x + \frac{\text{ROWS}}{2}$$
 
-con $\text{PPM} = \text{COLS} / 20.62$ píxeles por metro (el almacén mide 20.62 m de largo). Acertar con esta calibración costó: pinté sobre el mapa los puntos naranjas de las estanterías y el robot, y no fue hasta que coincidieron con los bloques de la imagen cuando di la transformación por buena.
+con $\text{PPM} = \text{COLS} / 20.62$ píxeles por metro (el almacén mide 20.62 m de largo). 
 
 ### Mapa de ocupación
 
@@ -39,14 +39,14 @@ Se binariza la imagen (`255` = libre, `0` = obstáculo) con un umbral de gris de
 
 ### Detectar y medir las estanterías
 
-Las estanterías aparecen en el mapa como las manchas negras de sus patas. Para tratarlas como obstáculos **dinámicos** hay que saber qué píxeles son de cada una:
+Las estanterías aparecen en el mapa marcadas por puntos negros que representan sus patas. Para tratarlas como obstáculos dinámicos hay que saber qué píxeles son de cada una:
 
-1. Se calculan las **componentes conexas** de los píxeles negros.
-2. Se descartan las muy grandes (más de $2\text{ m}$), que son paredes y estructuras.
+1. Se calculan las componentes conexas de los píxeles negros (agrupar todos los píxeles negros que están pegados entre sí formando un mismo bloque continuo).
+2. Se descartan las componentes conexas que sean muy grandes (más de $2\text{ m}$), que son paredes y estructuras.
 3. Cada componente se asigna a la estantería cuyo centro conocido esté más cerca (a menos de $1.4\text{ m}$).
 4. Se dilata un poco cada máscara para no dejar píxeles sueltos.
 
-Con la máscara de cada estantería se mide su **extensión real** $(e_x, e_y)$ en metros a partir del rectángulo que ocupan sus patas (restando lo que añadió la dilatación). Si la medida sale absurda ($<0.5\text{ m}$), se usa un valor de respaldo de $1.5 \times 1.5\text{ m}$.
+Con la máscara de cada estantería se mide su extensión real $(e_x, e_y)$ en metros a partir del rectángulo que ocupan sus patas (restando lo que añadió la dilatación). Si la medida es mínima ($<0.5\text{ m}$), se usa un valor de respaldo de $1.5 \times 1.5\text{ m}$.
 
 ### Actualizar el mapa al mover una estantería
 
