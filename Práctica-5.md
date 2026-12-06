@@ -33,7 +33,7 @@ El mapa es una imagen de 1012 × 1012 píxeles en la que el suelo es blanco y la
 
 $$\begin{pmatrix} x \\ y \end{pmatrix} = A \begin{pmatrix} p_x \\ p_y \end{pmatrix} + b$$
 
-y se usa su inversa para pasar de mundo a píxel. Con ella se convierten arrays enteros de puntos de una vez. La calibración dio una escala de aproximadamente 1 cm por píxel, y mostró que los ejes del mapa están intercambiados respecto al mundo. La función `es_libre(xy)` dice, para un array de puntos del mundo, cuáles caen en suelo.
+y se usa su inversa para pasar de mundo a píxel. Con ella se convierten arrays enteros de puntos de una vez. La calibración dio una escala de aproximadamente 1 cm por píxel, y mostró que los ejes del mapa están intercambiados respecto al mundo. La función `is_free(xy)` dice, para un array de puntos del mundo, cuáles caen en suelo.
 
 ### Partículas iniciales
 
