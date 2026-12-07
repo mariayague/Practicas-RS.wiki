@@ -89,8 +89,14 @@ Para que el robot recorra la casa y el filtro tenga información nueva, se usa u
 **Funcionamiento normal (sin secuestro).** Al empezar hay 1000 partículas repartidas por toda la casa. En pocos segundos convergen sobre el robot, `n` baja a unas 310-325 partículas, la dispersión a 0,13-0,16 m y el robot verde queda encima del rojo. Con la pose real, usada solo para evaluar, el error de posición se mentiene en unos 2-15 cm. 
 
 
+https://github.com/user-attachments/assets/bf522600-f275-4711-9a93-f4229ace7347
+
+
 
 **Prueba de secuestro (relocalización).** El robot no se pierde solo con la navegación normal, así que para probar el reseteo se provoca una pérdida: tras 150 actualizaciones se desplaza la nube 3 m y se gira 90°, de modo que queda en un sitio y una orientación equivocados mientras el robot real sigue donde estaba.
+
+https://github.com/user-attachments/assets/03740f84-fa88-4395-81d2-9aeadb5c0cd8
+
 
 
 
