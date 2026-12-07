@@ -102,10 +102,9 @@ https://github.com/user-attachments/assets/03740f84-fa88-4395-81d2-9aeadb5c0cd8
 
 ## Conclusión
 
-- **El mapa y las coordenadas deben estar bien antes que nada.** Un error en la indexación del mapa (la matriz transpuesta) hacía que el filtro pareciera funcionar y convergiera a un sitio que no era. Comparar el láser real con el teórico en una pose conocida fue lo que permitió encontrarlo.
-- **Medir antes de ajustar.** El desfase del láser, que se midió probando offsets, redujo la mediana del error de 0,137 a 0,022 m con la pose real.
-- **Un tope por rayo hace el filtro mucho más robusto**, porque los muebles que el mapa no tiene no hunden las mejores partículas.
-- **La parte adaptativa tiene sentido:** al empezar hacen falta muchas partículas, pero una vez localizado bastan unas 300, y el reseteo permite recuperarse cuando el filtro converge a un sitio equivocado.
+- El mapa y las coordenadas deben estar bien antes que nada. Un error en la indexación del mapa hacía que el filtro pareciera funcionar y convergiera a un sitio que no era. Comparar el láser real con el teórico en una pose conocida fue lo que me permitió encontrarlo.
+- El desfase del láser, que se midió probando offsets, redujo la mediana del error de 0,137 a 0,022 m con la pose real.
+- La parte adaptativa, al empezar hacen falta muchas partículas, pero una vez localizado bastan unas 300, y el reseteo permite recuperarse cuando el filtro converge a un sitio equivocado.
 
 ---
 
