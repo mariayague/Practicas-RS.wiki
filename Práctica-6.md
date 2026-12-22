@@ -84,7 +84,9 @@ Antes de entrenar se analiza el dataset con histogramas.
 
 ### 5.1 V y W de todo el dataset
 
-![V y W de todo el dataset](img/h3_totales.png)
+V y W de todo el dataset
+<img width="2768" height="505" alt="image" src="https://github.com/user-attachments/assets/d907f52a-aafd-488e-8c86-c993647d75fe" />
+
 
 | Variable | Media | Desviación típica | Mínimo | Máximo |
 |---|---|---|---|---|
@@ -102,7 +104,10 @@ Observaciones:
 
 ### 5.2 Relación entre V y W
 
-![Histograma 2D de V frente a W](img/hist2d_vw.png)
+Histograma 2D de V frente a W
+
+<img width="483" height="373" alt="image" src="https://github.com/user-attachments/assets/903ddf88-d190-40dd-8bdf-d5dbc55dd828" />
+
 
 V no es una variable independiente de W, sino casi una función de ella. Como el experto calcula V a partir del error de posición de la línea, la gráfica dibuja una forma de embudo:
 
@@ -114,7 +119,10 @@ Esto explica por qué V se puede predecir bien a partir de la imagen: depende de
 
 ## 6. Balanceo del dataset
 
-![W antes y después de balancear, y validación](img/h5_balanceo.png)
+W antes y después de balancear, y validación
+
+<img width="2768" height="331" alt="image" src="https://github.com/user-attachments/assets/0ca8c2a1-530f-48a7-8671-a5b1c1ec5d39" />
+
 
 Izquierda: W del conjunto de entrenamiento antes de balancear. 
 Centro: después de balancear. 
@@ -190,7 +198,10 @@ Las salidas se estandarizan (se les resta la media y se dividen entre la desviac
 
 ### 7.6 Evolución del entrenamiento
 
-![Curvas de pérdida y error absoluto](img/curvas_loss.png)
+Curvas de pérdida y error absoluto
+
+<img width="2395" height="316" alt="image" src="https://github.com/user-attachments/assets/1f7558f4-cf45-4bc6-95e3-0e0a7cdb2ada" />
+
 
 El estrella marca la mejor época según la pérdida de validación.
 
@@ -222,7 +233,9 @@ Para tener una referencia de escala: V varía entre 4 y 7, y W tiene una desviac
 
 ### Predicho frente a real
 
-![Predicho frente a real y errores](img/h6_pred_vs_real.png)
+Predicho frente a real y errores
+<img width="1047" height="649" alt="image" src="https://github.com/user-attachments/assets/e949f183-f252-4ada-a626-e0a4aeb8407e" />
+
 
 Arriba: valor predicho frente al valor real del experto (la línea roja sería una predicción perfecta). Abajo: histograma de los errores.
 
