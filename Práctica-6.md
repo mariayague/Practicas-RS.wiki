@@ -260,8 +260,18 @@ La red se evaluó en el **circuito simple**, que queda reservado para evaluar. C
 
 ### Vídeos
 
-- Sentido horario: 
+- Sentido horario:
+
+https://github.com/user-attachments/assets/c3210f78-4c8b-4e7b-aba2-66674d76eed9
+
+ 
+
 - Sentido antihorario:
+
+https://github.com/user-attachments/assets/271d217d-13a6-4b06-8fe7-466d1b0e268f
+
+
+
 
 ### Análisis
 
