@@ -85,7 +85,8 @@ Antes de entrenar se analiza el dataset con histogramas.
 ### 5.1 V y W de todo el dataset
 
 V y W de todo el dataset
-<img width="2768" height="505" alt="image" src="https://github.com/user-attachments/assets/d907f52a-aafd-488e-8c86-c993647d75fe" />
+
+<img width="668" height="205" alt="image" src="https://github.com/user-attachments/assets/d907f52a-aafd-488e-8c86-c993647d75fe" />
 
 
 | Variable | Media | Desviación típica | Mínimo | Máximo |
@@ -121,7 +122,7 @@ Esto explica por qué V se puede predecir bien a partir de la imagen: depende de
 
 W antes y después de balancear, y validación
 
-<img width="2768" height="331" alt="image" src="https://github.com/user-attachments/assets/0ca8c2a1-530f-48a7-8671-a5b1c1ec5d39" />
+<img width="968" height="231" alt="image" src="https://github.com/user-attachments/assets/0ca8c2a1-530f-48a7-8671-a5b1c1ec5d39" />
 
 
 Izquierda: W del conjunto de entrenamiento antes de balancear. 
@@ -132,7 +133,7 @@ Con casi la mitad de las imágenes en rectas, una red entrenada tal cual aprende
 
 - Se divide el rango de W en 20 intervalos.
 - Se limita el número de imágenes por intervalo a dos veces la mediana de los intervalos con datos (tope por intervalo: 665). Los intervalos que se pasan del tope se submuestrean al azar.
-- El pico central, que dominaba claramente, queda muy recortado y la distribución es mucho más repartida.
+- El pico central, que dominaba, queda muy recortado y la distribución es mucho más repartida.
 - El conjunto de entrenamiento pasa de 16.000 a 6.988 imágenes (alrededor del 44 %).
 
 La validación (4.000 imágenes) no se balancea a propósito: representa la distribución real que verá el coche, con muchas rectas.
@@ -169,19 +170,6 @@ En el espejo horizontal se invierte el signo de W (si se refleja la imagen, el g
 ### 7.4 Arquitectura: PilotNet
 
 Red convolucional inspirada en el modelo de NVIDIA para conducción autónoma. Entrada: imagen de 3×66×200.
-
-| Capa | Detalle |
-|---|---|
-| Convolución 1 | 24 filtros, 5×5, paso 2, ReLU |
-| Convolución 2 | 36 filtros, 5×5, paso 2, ReLU |
-| Convolución 3 | 48 filtros, 5×5, paso 2, ReLU |
-| Convolución 4 | 64 filtros, 3×3, ReLU |
-| Convolución 5 | 64 filtros, 3×3, ReLU |
-| Densa 1 | 100 neuronas, ReLU, con *dropout* de 0,3 |
-| Densa 2 | 50 neuronas, ReLU |
-| Densa 3 | 10 neuronas, ReLU |
-| Salida | 2 neuronas (V y W) |
-
 Las salidas se estandarizan (se les resta la media y se dividen entre la desviación típica) para que V y W tengan escala parecida en la pérdida. Como se usa el espejo, la media de W se fija en 0. Esa operación se deshace dentro del modelo exportado, de forma que en inferencia el modelo devuelve V y W en sus unidades reales.
 
 ### 7.5 Hiperparámetros
@@ -200,7 +188,7 @@ Las salidas se estandarizan (se les resta la media y se dividen entre la desviac
 
 Curvas de pérdida y error absoluto
 
-<img width="2395" height="316" alt="image" src="https://github.com/user-attachments/assets/1f7558f4-cf45-4bc6-95e3-0e0a7cdb2ada" />
+<img width="795" height="216" alt="image" src="https://github.com/user-attachments/assets/1f7558f4-cf45-4bc6-95e3-0e0a7cdb2ada" />
 
 
 El estrella marca la mejor época según la pérdida de validación.
@@ -211,14 +199,13 @@ El estrella marca la mejor época según la pérdida de validación.
 | 4 (mejor) | 0,1208 | 0,0430 | 0,165 | 0,059 |
 | 12 (última) | 0,0570 | 0,0512 | 0,222 | 0,075 |
 
-- El entrenamiento se detuvo en la **época 12** por parada anticipada; la **mejor época fue la 4**, con una pérdida de validación de 0,0430.
+- El entrenamiento se detuvo en la **época 12** por parada anticipada; la mejor época fue la 4, con una pérdida de validación de 0,0430.
 - La pérdida de entrenamiento baja de forma continua, mientras que la de validación se estanca desde la época 4: más épocas no mejoran la generalización.
-- El MAE de V **empeora después de la época 4** (de 0,165 a 0,222), mientras que el de W se mantiene estable en torno a 0,07. Es una señal leve de sobreajuste en V, y es la razón por la que se conserva el modelo de la mejor época y no el final.
-- La pérdida de entrenamiento parte de un valor mucho más alto que la de validación porque se calcula con aumentado de datos y *dropout* activos, y sobre un conjunto balanceado con más curvas.
+- El MAE de V empeora después de la época 4 (de 0,165 a 0,222), mientras que el de W se mantiene estable en torno a 0,07. Es una señal de sobreajuste en V, y es la razón por la que se conserva el modelo de la mejor época y no el final.
 
 ### 7.7 Exportación
 
-El modelo se exporta a **ONNX**, el único formato que admite RoboticsAcademy. El exportador de PyTorch guarda los pesos en un archivo aparte (`model.onnx.data`), así que se vuelve a guardar el modelo con los pesos dentro (`model_single.onnx`), que es el que se sube a Unibotics desde la interfaz web del ejercicio.
+El modelo se exporta a **ONNX**. El exportador de PyTorch guarda los pesos en un archivo aparte (`model.onnx.data`), así que se vuelve a guardar el modelo con los pesos dentro (`model_single.onnx`), que es el que se sube a Unibotics.
 
 ## 8. Métricas del modelo
 
@@ -233,14 +220,14 @@ Para tener una referencia de escala: V varía entre 4 y 7, y W tiene una desviac
 
 ### Predicho frente a real
 
-Predicho frente a real y errores
-<img width="1047" height="649" alt="image" src="https://github.com/user-attachments/assets/e949f183-f252-4ada-a626-e0a4aeb8407e" />
+<img width="647" height="449" alt="image" src="https://github.com/user-attachments/assets/e949f183-f252-4ada-a626-e0a4aeb8407e" />
 
 
-Arriba: valor predicho frente al valor real del experto (la línea roja sería una predicción perfecta). Abajo: histograma de los errores.
+*Arriba:* valor predicho frente al valor real del experto (la línea roja sería una predicción perfecta). 
+*Abajo:* histograma de los errores.
 
 - **W:** la nube sigue muy de cerca la diagonal, y el error está concentrado en torno a 0, con una dispersión muy pequeña. Hay muy pocos puntos con |W| grande (por encima de 1,3 rad/s) y en ellos la red tiende a quedarse corta, prediciendo menos giro que el experto.
-- **V:** también sigue la diagonal, pero **satura alrededor de 6,6**: aunque el experto llegue a 7, la red casi nunca predice por encima de ese valor. Cuando el valor real es el mínimo (4,0), la predicción se reparte entre aproximadamente 3,5 y 4,5, y puede quedar por debajo de 4.
+- **V:** también sigue la diagonal, pero satura alrededor de 6,6: aunque el experto llegue a 7, la red casi nunca predice por encima de ese valor. Cuando el valor real es el mínimo (4,0), la predicción se reparte entre aproximadamente 3,5 y 4,5, y puede quedar por debajo de 4.
 - El histograma de error de V es ancho y con dos picos, con errores de hasta ±0,4, mientras que el de W es muy estrecho.
 
 ## 9. Código de control
@@ -277,20 +264,24 @@ https://github.com/user-attachments/assets/271d217d-13a6-4b06-8fe7-466d1b0e268f
 
 - Completar el circuito simple, que no se usó para entrenar, indica que la red ha aprendido a seguir la línea y no a memorizar un circuito concreto.
 - El error de validación de W es muy pequeño (MAE de 0,059 rad/s), y es la variable que decide si el coche se mantiene sobre la línea; por eso la conducción es correcta aunque V sea más imprecisa.
-- La velocidad está acotada por dos cosas: la red no predice V por encima de unos 6,6, y en el control se limita V a 5,5 para conducir con margen. Esto fija el tiempo de vuelta mínimo con esta configuración; subir el límite de V acortaría el tiempo, a costa de más riesgo de salirse en las curvas.
+- La velocidad está acotada por dos cosas: la red no predice V por encima de unos 6,6, y en el control se limita V a 5,5 para conducir con margen. Esto fija el tiempo de vuelta mínimo con esta configuración, subir el límite de V acortaría el tiempo y habría más riesgo de salirse en las curvas.
 
 ## 11. Limitaciones y posibles mejoras
 
-- **Sin ruido de recuperación.** El dataset se grabó con el experto conduciendo bien, así que contiene sobre todo imágenes con el coche centrado. La red no ha visto ejemplos de corrección tras una desviación grande, y no hay un comportamiento específico para cuando pierde la línea. Añadir perturbaciones aleatorias en la orden enviada al coche durante la grabación (guardando la etiqueta limpia del experto) daría más imágenes de recuperación.
-- **Velocidad heredada del experto.** El experto va entre 4 y 7, y la red no predice por encima de unos 6,6.
-- **Oscilaciones del experto.** En el término derivativo del PD, la variable `last_error` no se actualiza en el código, así que el término D actúa como una ganancia proporcional adicional.
-- **Sin filtrado de W en el control.** Un suavizado exponencial de W reduciría las oscilaciones, a costa de una respuesta algo más lenta en curvas cerradas.
-- **Más variedad de datos.** Más circuitos, ambos sentidos y arranques desde posiciones y orientaciones distintas darían una red más robusta (COMPLETAR: ajustar según lo grabado).
-- **Pérdida ponderada.** Dar más peso a las curvas en la función de pérdida.
+- **Velocidad:** El experto va entre 4 y 7, y la red no predice por encima de unos 6,6.
+- **Sin filtrado de W en el control:** Un suavizado exponencial de W reduciría las oscilaciones pero daría una respuesta algo más lenta en curvas cerradas.
+- **Más variedad de datos:** Más circuitos y ambos sentidos darían una red más robusta.
+- **Pérdida ponderada:** Dar más peso a las curvas en la función de pérdida.
 
 ## 12. Conclusiones
 
-Se ha construido el pipeline completo de *Behavior Cloning*: grabación con un experto propio (el siguelíneas de Robótica Móvil con un grabador), análisis y balanceo del dataset, entrenamiento de PilotNet en Colab y control en Unibotics con el modelo exportado a ONNX.
+Se ha construido el pipeline completo de *Imitation Learning*: grabación con un experto propio (el siguelíneas de Robótica Móvil con un grabador), análisis y balanceo del dataset, entrenamiento de PilotNet en Colab y control en Unibotics con el modelo exportado a ONNX.
 
-Las métricas de validación (R² de 0,964 en V y 0,937 en W) muestran que la red imita muy bien al experto, y el coche completa el circuito simple, que no se usó para entrenar, en los dos sentidos. La lección principal es que la calidad de la red está acotada por la del experto y el dataset: la velocidad máxima del experto y la ausencia de ejemplos de recuperación se trasladan directamente a la red.
+Las métricas de validación (R² de 0,964 en V y 0,937 en W) muestran que la red imita muy bien al experto, y el coche completa el circuito simple, que no se usó para entrenar, en los dos sentidos. 
+La conclusión principal que he sacado de esta práctica es que la calidad de la red está acotada por la del experto y el dataset: la velocidad máxima del experto y la ausencia de ejemplos de recuperación se trasladan directamente a la red.
 
+---
+
+- **Autora:** *María Yagüe*
+- **Grado:** *Ingeniería robótica*
+- **Asignatura:** *Robótica de Servicio*
